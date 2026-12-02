@@ -11,6 +11,7 @@ import { LoginUseCase } from './application/login.use-case.js';
 import { RegisterBusinessUseCase } from './application/register-business.use-case.js';
 import { LogoutUseCase } from './application/logout.use-case.js';
 import { RefreshSessionUseCase } from './application/refresh-session.use-case.js';
+import { RestoreSessionUseCase } from './application/restore-session.use-case.js';
 import { SessionIssuer } from './application/session.issuer.js';
 import { SetPasswordUseCase } from './application/set-password.use-case.js';
 import { SwitchBusinessUseCase } from './application/switch-business.use-case.js';
@@ -36,6 +37,7 @@ import { BusinessUsersController } from './presentation/business-users.controlle
     GoogleTokenVerifier,
     SessionIssuer,
     RefreshSessionUseCase,
+    RestoreSessionUseCase,
     LogoutUseCase,
     GetMeUseCase,
     LinkGoogleUseCase,

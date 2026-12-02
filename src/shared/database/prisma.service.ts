@@ -2,7 +2,7 @@
  * Cliente Prisma del monolito.
  *
  * En Vercel, `$connect` sin timeout deja `app.init` colgado → 503 genérico.
- * Aquí forzamos `connect_timeout` / `connection_limit` en serverless y
+ * Aquí forzamos `connect_timeout` / pool size en Fluid Compute y
  * acotamos `$connect` para fallar con mensaje claro en /health.
  */
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
@@ -12,15 +12,25 @@ import { PrismaClient } from '@prisma/client';
 const CONNECT_TIMEOUT_MS = 40_000;
 
 /**
- * En Vercel/serverless: preferir pooled (`DATABASE_URL_POOLED` → pooled.db.prisma.io).
- * El host directo `db.prisma.io` suele colgar o agotar conexiones bajo Fluid Compute.
- * Docs: https://www.prisma.io/docs/guides/postgres/vercel
+ * Fluid Compute reutiliza el mismo isolate entre requests concurrentes.
+ * `connection_limit=1` provoca P2024 (pool timeout) en AuthGuard + mutaciones
+ * largas (p. ej. POST /admin/businesses). Vercel recomienda evitar max=1.
+ * Docs: https://vercel.com/kb/guide/connection-pooling-with-functions
+ *
+ * Preferir pooled (`DATABASE_URL_POOLED` → pooled.db.prisma.io).
  */
-function resolveDatabaseUrl(): string | undefined {
+const VERCEL_CONNECTION_LIMIT = 5;
+const VERCEL_POOL_TIMEOUT_S = 20;
+
+/**
+ * Resuelve la URL de Postgres con parámetros seguros para Vercel Fluid.
+ * Exportada para tests unitarios del pool sizing.
+ */
+export function resolveDatabaseUrl(
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
   const raw =
-    process.env.DATABASE_URL_POOLED?.trim() ||
-    process.env.DATABASE_URL?.trim() ||
-    undefined;
+    env.DATABASE_URL_POOLED?.trim() || env.DATABASE_URL?.trim() || undefined;
   if (!raw) {
     return undefined;
   }
@@ -29,8 +39,13 @@ function resolveDatabaseUrl(): string | undefined {
   if (!/[?&]connect_timeout=/.test(raw)) {
     extras.push('connect_timeout=40');
   }
-  if (process.env.VERCEL && !/[?&]connection_limit=/.test(raw)) {
-    extras.push('connection_limit=1');
+  if (env.VERCEL) {
+    if (!/[?&]connection_limit=/.test(raw)) {
+      extras.push(`connection_limit=${VERCEL_CONNECTION_LIMIT}`);
+    }
+    if (!/[?&]pool_timeout=/.test(raw)) {
+      extras.push(`pool_timeout=${VERCEL_POOL_TIMEOUT_S}`);
+    }
   }
   if (extras.length === 0) {
     return raw;
@@ -73,6 +88,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         databaseHost: databaseHost(url),
         pooledEnvSet: Boolean(process.env.DATABASE_URL_POOLED?.trim()),
         vercel: Boolean(process.env.VERCEL),
+        connectionLimitHint: process.env.VERCEL ? VERCEL_CONNECTION_LIMIT : 'default',
       }),
     );
     try {

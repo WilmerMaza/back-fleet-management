@@ -70,6 +70,20 @@ export function attachSessionCookies(
   return { ...publicSession, csrfToken };
 }
 
+/**
+ * A3 restore: no rota el refresh (no reescribe `konti_refresh`).
+ * Sí rota CSRF (cookie + JSON) para rehidratar sessionStorage del SPA.
+ */
+export function attachRestoredSessionCookies(
+  res: Response,
+  session: SessionResponse,
+): PublicSessionResponse {
+  const csrfToken = newCsrfToken();
+  res.cookie(CSRF_COOKIE, csrfToken, baseCookieOptions(false));
+  const { refreshToken: _omit, ...publicSession } = session;
+  return { ...publicSession, csrfToken };
+}
+
 export function clearSessionCookies(res: Response): void {
   const crossSite = isCrossSiteSpa();
   const clearOpts: CookieOptions = {

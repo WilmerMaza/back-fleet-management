@@ -66,7 +66,7 @@ Shared: `tenant`, `authorization`, `database`, `logging`, `errors`, `common`.
 
 | Usuario | Password | Negocio |
 | --- | --- | --- |
-| `wilmermaza10@gmail.com` | `demo123` | Plataforma (`SUPER_ADMIN`) + Taller KONTI |
+| `wilmermaza10@gmail.com` | `demo123` | Solo plataforma (`SUPER_ADMIN`, sin taller) |
 | `admin@fleet.local` | `demo123` | Taller KONTI |
 | `admin@norte.local` | `demo123` | Lubricantes del Norte |
 | `operador@fleet.local` | `demo123` | ambos |

@@ -23,3 +23,10 @@ if (!process.env.AUTH_REFRESH_IP_MAX) {
 if (!process.env.AUTH_SESSION_CACHE_TTL_MS) {
   process.env.AUTH_SESSION_CACHE_TTL_MS = '0';
 }
+/** NotificationsModule instancia ResendEmailProvider siempre; clave dummy en Vitest. */
+if (!process.env.EMAIL_PROVIDER) {
+  process.env.EMAIL_PROVIDER = 'dev';
+}
+if (!process.env.RESEND_API_KEY) {
+  process.env.RESEND_API_KEY = 're_test_vitest';
+}

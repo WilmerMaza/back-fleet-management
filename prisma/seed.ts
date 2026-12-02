@@ -145,7 +145,7 @@ async function main() {
     'Inventario Fleet',
     passwordHash,
   );
-  const platformAdmin = await upsertUser(
+  await upsertUser(
     SUPER_ADMIN_USER_ID,
     SUPER_ADMIN_EMAIL,
     'Wilmer Maza',
@@ -158,8 +158,7 @@ async function main() {
   await membership(operator.id, DEMO_BUSINESS_ID, ['OPERATOR']);
   await membership(operator.id, NORTE_BUSINESS_ID, ['OPERATOR']);
   await membership(inventory.id, DEMO_BUSINESS_ID, ['INVENTORY']);
-  // Superadmin de plataforma opera Taller KONTI (membresía ADMIN + platformRole).
-  await membership(platformAdmin.id, DEMO_BUSINESS_ID, ['ADMIN']);
+  // SUPER_ADMIN (Wilmer) es solo plataforma: sin membresía de taller.
 
   await seedCustomers();
   await seedFleetsAndVehicles();

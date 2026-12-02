@@ -2,7 +2,8 @@
  * Endpoints de identidad: password, Google, refresh, logout, switch, me, link, set-password.
  *
  * SEC-01: rate limiting por IP (y fallos login por IP+email) antes de Argon2/JWT.
- * D4: refresh en cookie HttpOnly; access sigue en JSON + Bearer; CSRF en refresh/logout con cookie.
+ * D4: refresh en cookie HttpOnly; access sigue en JSON + Bearer; CSRF en refresh/restore/logout.
+ * A3: POST /auth/restore emite access sin rotar el refresh; reemite CSRF.
  */
 import {
   Body,
@@ -36,6 +37,7 @@ import { LoginUseCase } from '../application/login.use-case.js';
 import { RegisterBusinessUseCase } from '../application/register-business.use-case.js';
 import { LogoutUseCase } from '../application/logout.use-case.js';
 import { RefreshSessionUseCase } from '../application/refresh-session.use-case.js';
+import { RestoreSessionUseCase } from '../application/restore-session.use-case.js';
 import { SessionIssuer } from '../application/session.issuer.js';
 import { SwitchBusinessUseCase } from '../application/switch-business.use-case.js';
 import { SetPasswordUseCase } from '../application/set-password.use-case.js';
@@ -47,6 +49,7 @@ import {
 import { ValidateInvitationUseCase } from '../application/validate-invitation.use-case.js';
 import {
   assertCsrfForCookieAuth,
+  attachRestoredSessionCookies,
   attachSessionCookies,
   clearSessionCookies,
   refreshTokenFromRequest,
@@ -171,6 +174,7 @@ export class AuthController {
     private readonly getOnboardingStatus: GetOnboardingStatusUseCase,
     private readonly googleLogin: GoogleLoginUseCase,
     private readonly refreshSession: RefreshSessionUseCase,
+    private readonly restoreSession: RestoreSessionUseCase,
     private readonly logoutSession: LogoutUseCase,
     private readonly sessions: SessionIssuer,
     private readonly rateLimiter: AuthRateLimiter,
@@ -251,6 +255,21 @@ export class AuthController {
     assertCsrfForCookieAuth(req, fromCookie);
     const session = await this.refreshSession.execute(token);
     return attachSessionCookies(res, session);
+  }
+
+  /** A3: access sin rotar refresh; reemite CSRF (cookie + JSON). */
+  @Post('restore')
+  @HttpCode(200)
+  async restore(
+    @Body() body: RefreshDto = {},
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    this.rateLimiter.enforceRefreshIp(clientIpFromRequest(req));
+    const { token, fromCookie } = refreshTokenFromRequest(req, body?.refreshToken);
+    assertCsrfForCookieAuth(req, fromCookie);
+    const session = await this.restoreSession.execute(token);
+    return attachRestoredSessionCookies(res, session);
   }
 
   @Post('logout')

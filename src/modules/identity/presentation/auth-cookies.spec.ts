@@ -8,6 +8,7 @@ import {
   CSRF_HEADER,
   REFRESH_COOKIE,
   assertCsrfForCookieAuth,
+  attachRestoredSessionCookies,
   attachSessionCookies,
   clearSessionCookies,
   refreshTokenFromRequest,
@@ -70,6 +71,16 @@ describe('auth-cookies', () => {
     const csrf = res._cookies.find((c) => c.name === CSRF_COOKIE)!;
     expect(csrf.value).toBe(pub.csrfToken);
     expect(csrf.opts).toMatchObject({ httpOnly: false });
+  });
+
+  it('attachRestoredSessionCookies reemite CSRF y no reescribe refresh', () => {
+    const res = fakeRes();
+    const pub = attachRestoredSessionCookies(res, fakeSession('rt-plain'));
+    expect(pub).not.toHaveProperty('refreshToken');
+    expect(pub.csrfToken).toBeTruthy();
+    expect(res._cookies.map((c) => c.name)).toEqual([CSRF_COOKIE]);
+    expect(res._cookies[0].value).toBe(pub.csrfToken);
+    expect(res._cookies[0].opts).toMatchObject({ httpOnly: false });
   });
 
   it('clearSessionCookies limpia refresh y CSRF', () => {

@@ -1,3 +1,9 @@
+/**
+ * Filtro global: AppError / HttpException → JSON de contrato; resto → 500.
+ *
+ * Errores de infraestructura DB identificados de forma fiable → 503
+ * (P2024 pool; timeout al abrir TX interactiva). Sin filtrar detalles Prisma.
+ */
 import {
   ArgumentsHost,
   Catch,
@@ -5,9 +11,26 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { Response } from 'express';
 import { AppError } from '../common/app-error.js';
 import { AppLogger } from '../logging/app-logger.js';
+
+const TX_START_TIMEOUT_SNIPPET = 'Unable to start a transaction in the given time';
+
+function isPrismaPoolTimeout(exception: unknown): boolean {
+  return (
+    exception instanceof Prisma.PrismaClientKnownRequestError && exception.code === 'P2024'
+  );
+}
+
+/** Timeout al adquirir/abrir TX interactiva (visto en logs de refresh/logout). */
+export function isPrismaTransactionStartTimeout(exception: unknown): boolean {
+  if (!(exception instanceof Error)) {
+    return false;
+  }
+  return exception.message.includes(TX_START_TIMEOUT_SNIPPET);
+}
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -36,6 +59,28 @@ export class HttpExceptionFilter implements ExceptionFilter {
         code: status === 400 ? 'VALIDATION_ERROR' : 'HTTP_ERROR',
         message: Array.isArray(message) ? message.join(', ') : (message ?? exception.message),
         details: typeof body === 'object' ? body : {},
+      });
+      return;
+    }
+
+    if (isPrismaPoolTimeout(exception)) {
+      this.logger.error('Pool Prisma agotado (P2024)', exception as Error);
+      res.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+        statusCode: 503,
+        code: 'DB_POOL_EXHAUSTED',
+        message: 'Servicio temporalmente saturado. Reintenta en unos segundos.',
+        details: {},
+      });
+      return;
+    }
+
+    if (isPrismaTransactionStartTimeout(exception)) {
+      this.logger.error('Timeout al iniciar transacción Prisma', exception as Error);
+      res.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+        statusCode: 503,
+        code: 'DB_UNAVAILABLE',
+        message: 'Servicio temporalmente saturado. Reintenta en unos segundos.',
+        details: {},
       });
       return;
     }

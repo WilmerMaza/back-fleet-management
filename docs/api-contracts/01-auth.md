@@ -34,7 +34,23 @@ El `refreshToken` **no** viaja en el JSON. El access sigue en body + `Authorizat
 - Preferido (SPA): cookie `konti_refresh` + header `X-XSRF-TOKEN` (debe coincidir con cookie `XSRF-TOKEN`). Body vacío.
 - Fallback (tests/curl): `{ "refreshToken": "..." }` sin CSRF.
 
-Respuesta: misma forma pública que login (access + `csrfToken`, sin refresh en JSON) y rota ambas cookies.
+Respuesta: misma forma pública que login (access + `csrfToken`, sin refresh en JSON) y **rota** refresh + CSRF (one-time refresh; reuso → `revokeFamily`).
+
+### POST `/auth/restore` (A3)
+
+Bootstrap tras F5 / arranque del SPA: emite **access** sin rotar el refresh.
+
+- Preferido (SPA): cookie `konti_refresh` + header `X-XSRF-TOKEN` (igual que refresh). Body vacío.
+- Fallback (tests/curl): `{ "refreshToken": "..." }` sin CSRF.
+
+Respuesta 200: misma forma pública (access + `csrfToken`, sin refresh en JSON).
+
+Cookies:
+
+- `konti_refresh` — **no se reescribe** (el valor en BD y en el navegador permanece).
+- `XSRF-TOKEN` — **sí se rota**; el JSON incluye el nuevo `csrfToken` para `sessionStorage`.
+
+Errores: 401 sesión inválida/revocada/expirada; 403 CSRF inválido (cookie auth).
 
 ### POST `/auth/logout`
 

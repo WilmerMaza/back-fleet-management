@@ -4,6 +4,9 @@
  * Reutilizar un refresh ya rotado/revocado invalida toda la familia de sesión.
  * El negocio activo sale de la sesión almacenada; no se acepta businessId del cliente.
  *
+ * `jwt.signAsync` corre fuera de la TX: se firma tras un pre-read y el claim+create
+ * atómicos revalidan la fila. Un JWT sin fila en BD no es usable (lookup por hash).
+ *
  * Importante: no lanzar AppError dentro de la transacción tras mutaciones, o Prisma
  * hace rollback y la revocación de familia no persiste.
  */
@@ -65,6 +68,44 @@ export class RefreshSessionUseCase {
     const expiresAt = expiresAtFromDuration(refreshExpiresIn);
     const newSessionId = randomUUID();
 
+    const preview = await this.prisma.authRefreshSession.findUnique({
+      where: { tokenHash },
+    });
+    if (!preview) {
+      throw Errors.unauthorized();
+    }
+    if (preview.revokedAt) {
+      await this.prisma.$transaction(async (tx) => {
+        await revokeFamily(tx, preview.familyId);
+      });
+      this.accessSessions.invalidateFamily(preview.familyId);
+      throw Errors.unauthorized();
+    }
+    if (preview.expiresAt.getTime() <= Date.now() || preview.userId !== payload.sub) {
+      if (preview.expiresAt.getTime() <= Date.now()) {
+        await this.prisma.authRefreshSession.update({
+          where: { id: preview.id },
+          data: { revokedAt: new Date() },
+        });
+        this.accessSessions.invalidateFamily(preview.familyId);
+      }
+      throw Errors.unauthorized();
+    }
+
+    // Firma fuera de la TX para no retener conexión durante crypto.
+    // Si el claim/create falla después, este JWT no tiene fila → no es usable.
+    const nextRefresh = await this.jwt.signAsync(
+      {
+        sub: preview.userId,
+        type: 'refresh',
+        activeBusinessId: preview.activeBusinessId,
+        familyId: preview.familyId,
+        sid: newSessionId,
+      },
+      { expiresIn: refreshExpiresIn },
+    );
+    const nextHash = hashRefreshToken(nextRefresh);
+
     const rotated = await this.prisma.$transaction(async (tx): Promise<RotateResult> => {
       const current = await tx.authRefreshSession.findUnique({ where: { tokenHash } });
       if (!current) {
@@ -88,6 +129,15 @@ export class RefreshSessionUseCase {
         return { ok: false };
       }
 
+      // El JWT pre-firmado debe coincidir con la fila que vamos a rotar.
+      if (
+        current.familyId !== preview.familyId ||
+        current.activeBusinessId !== preview.activeBusinessId ||
+        current.userId !== preview.userId
+      ) {
+        return { ok: false };
+      }
+
       const claimed = await tx.authRefreshSession.updateMany({
         where: { id: current.id, revokedAt: null },
         data: { revokedAt: new Date(), replacedById: newSessionId },
@@ -97,23 +147,12 @@ export class RefreshSessionUseCase {
         return { ok: false, familyId: current.familyId };
       }
 
-      const nextRefresh = await this.jwt.signAsync(
-        {
-          sub: current.userId,
-          type: 'refresh',
-          activeBusinessId: current.activeBusinessId,
-          familyId: current.familyId,
-          sid: newSessionId,
-        },
-        { expiresIn: refreshExpiresIn },
-      );
-
       await tx.authRefreshSession.create({
         data: {
           id: newSessionId,
           userId: current.userId,
           familyId: current.familyId,
-          tokenHash: hashRefreshToken(nextRefresh),
+          tokenHash: nextHash,
           activeBusinessId: current.activeBusinessId,
           expiresAt,
         },
