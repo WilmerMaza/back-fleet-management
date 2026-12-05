@@ -17,6 +17,7 @@ export class ListFleetsUseCase {
     businessId: string,
     query: {
       search?: string;
+      customerId?: string;
       status?: EntityStatus;
       sortBy?: string;
       sortDir?: 'asc' | 'desc';
@@ -26,7 +27,11 @@ export class ListFleetsUseCase {
   ) {
     const { page, pageSize, skip } = pageParams(query.page, query.pageSize, 25);
     const fleets = await this.prisma.fleet.findMany({
-      where: { businessId, ...(query.status ? { status: query.status } : {}) },
+      where: {
+        businessId,
+        ...(query.customerId ? { customerId: query.customerId } : {}),
+        ...(query.status ? { status: query.status } : {}),
+      },
       include: { customer: true },
     });
     const counts = await this.prisma.vehicle.groupBy({

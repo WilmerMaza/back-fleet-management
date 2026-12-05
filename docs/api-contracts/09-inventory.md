@@ -11,7 +11,7 @@ Spec definitiva de implementación (decimales, PATCH, ENTRY inicial, permisos): 
 - `POST /businesses/{businessId}/inventory-movements` — `ENTRY` o `EXIT` (motivo obligatorio en EXIT)
 - `POST /businesses/{businessId}/inventory-exits` — salida manual
 - `POST /businesses/{businessId}/inventory-adjustments` — `targetStock` + `reason` obligatorio (`inventory.adjust`)
-- `POST /businesses/{businessId}/purchase-receipts` — recepción de compra multi-línea
+- `POST /businesses/{businessId}/purchase-receipts` — recepción de compra multi-línea (`supplierId` obligatorio; snapshot en `supplierName`). Catálogo: [`25-suppliers.md`](./25-suppliers.md).
 
 ## Movement types
 

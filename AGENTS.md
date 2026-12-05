@@ -67,9 +67,10 @@ Shared: `tenant`, `authorization`, `database`, `logging`, `errors`, `common`.
 | Usuario | Password | Negocio |
 | --- | --- | --- |
 | `wilmermaza10@gmail.com` | `demo123` | Solo plataforma (`SUPER_ADMIN`, sin taller) |
-| `admin@fleet.local` | `demo123` | Taller KONTI |
-| `admin@norte.local` | `demo123` | Lubricantes del Norte |
-| `operador@fleet.local` | `demo123` | ambos |
+| `aleja13258@gmail.com` | `demo123*` | postobom (ADMIN) |
+| `admin@fleet.local` | `demo123` | seed (puede faltar membresía si no se re-seed) |
+| `admin@norte.local` | `demo123` | Lubricantes del Norte (seed) |
+| `operador@fleet.local` | `demo123` | ambos (seed) |
 
 Auth / Google / backlog: [`docs/authentication/`](docs/authentication/).
 

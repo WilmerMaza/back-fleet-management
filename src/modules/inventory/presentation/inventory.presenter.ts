@@ -27,6 +27,7 @@ export function presentPurchaseReceipt(
   return {
     id: row.id,
     businessId: row.businessId,
+    supplierId: row.supplierId,
     supplierName: row.supplierName,
     documentRef: row.documentRef,
     receivedAt: row.receivedAt.toISOString(),

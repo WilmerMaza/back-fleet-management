@@ -1,6 +1,7 @@
 /**
  * Recepción de compra multi-línea. Atómica: todas las ENTRY o ninguna.
  * Idempotente por operationKey de la recepción.
+ * Resuelve `supplierId` activo del tenant y congela el nombre en `supplierName`.
  */
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -19,7 +20,7 @@ export interface PurchaseReceiptLineInput {
 export interface CreatePurchaseReceiptInput {
   businessId: string;
   actorId: string;
-  supplierName: string;
+  supplierId: string;
   documentRef?: string;
   receivedAt: string;
   notes?: string;
@@ -35,8 +36,7 @@ export class CreatePurchaseReceiptUseCase {
   ) {}
 
   async execute(input: CreatePurchaseReceiptInput) {
-    const supplierName = input.supplierName?.trim();
-    if (!supplierName) {
+    if (!input.supplierId?.trim()) {
       throw Errors.invalidMovement('El proveedor es obligatorio.');
     }
     if (!input.lines?.length) {
@@ -46,6 +46,17 @@ export class CreatePurchaseReceiptUseCase {
     if (Number.isNaN(receivedAt.getTime())) {
       throw Errors.invalidMovement('La fecha de recepción no es válida.');
     }
+
+    const supplier = await this.prisma.supplier.findFirst({
+      where: { businessId: input.businessId, id: input.supplierId },
+    });
+    if (!supplier) {
+      throw Errors.supplierNotFound();
+    }
+    if (!supplier.isActive) {
+      throw Errors.supplierInactive();
+    }
+    const supplierName = supplier.name;
 
     const normalizedLines = input.lines.map((line) => {
       const quantity = qty(line.quantity);
@@ -77,10 +88,11 @@ export class CreatePurchaseReceiptUseCase {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const receiptId = randomUUID();
-        const receipt = await tx.purchaseReceipt.create({
+        await tx.purchaseReceipt.create({
           data: {
             id: receiptId,
             businessId: input.businessId,
+            supplierId: supplier.id,
             supplierName,
             documentRef: input.documentRef?.trim() || null,
             receivedAt,

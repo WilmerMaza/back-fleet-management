@@ -45,6 +45,13 @@ const EXPECTATIONS: Array<IndexExpectation | CheckExpectation> = [
   },
   {
     kind: 'partial_unique_index',
+    name: 'suppliers_business_nit_unique',
+    table: 'suppliers',
+    columns: ['business_id', 'nit'],
+    predicateMustInclude: ['nitisnotnull'],
+  },
+  {
+    kind: 'partial_unique_index',
     name: 'fleet_vehicles_open_assignment_unique',
     table: 'fleet_vehicles',
     columns: ['vehicle_id'],

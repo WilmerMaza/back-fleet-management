@@ -6,6 +6,8 @@ export const Permission = {
   InventoryCategoriesWrite: 'inventory.categories.write',
   InventoryBrandsRead: 'inventory.brands.read',
   InventoryBrandsWrite: 'inventory.brands.write',
+  SuppliersRead: 'suppliers.read',
+  SuppliersWrite: 'suppliers.write',
   CustomersRead: 'customers.read',
   CustomersWrite: 'customers.write',
   VehiclesRead: 'vehicles.read',
@@ -17,6 +19,7 @@ export const Permission = {
   OrdersRead: 'orders.read',
   OrdersWrite: 'orders.write',
   OrdersComplete: 'orders.complete',
+  MaintenanceRead: 'maintenance.read',
   SalesConfirm: 'sales.confirm',
   SalesCancel: 'sales.cancel',
   RolesRead: 'roles.read',
@@ -37,6 +40,7 @@ const OPERATIONS_READ = [
   Permission.FleetsRead,
   Permission.ServiceCatalogRead,
   Permission.OrdersRead,
+  Permission.MaintenanceRead,
 ] as const;
 
 const OPERATIONS_WRITE = [
@@ -56,6 +60,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     Permission.InventoryCategoriesWrite,
     Permission.InventoryBrandsRead,
     Permission.InventoryBrandsWrite,
+    Permission.SuppliersRead,
+    Permission.SuppliersWrite,
     ...OPERATIONS_READ,
     ...OPERATIONS_WRITE,
     Permission.OrdersComplete,
@@ -80,8 +86,12 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     Permission.InventoryCategoriesWrite,
     Permission.InventoryBrandsRead,
     Permission.InventoryBrandsWrite,
-    /** Ver órdenes (nav + indicadores del dashboard). */
+    Permission.SuppliersRead,
+    Permission.SuppliersWrite,
+    /** Lecturas del tablero / nav operativo. */
     Permission.OrdersRead,
+    Permission.CustomersRead,
+    Permission.VehiclesRead,
   ],
   OPERATOR: [
     ...OPERATIONS_READ,
@@ -92,6 +102,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     Permission.InventoryRead,
     Permission.InventoryCategoriesRead,
     Permission.InventoryBrandsRead,
+    Permission.SuppliersRead,
   ],
   TECHNICIAN: [
     Permission.OrdersRead,
@@ -101,8 +112,17 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     Permission.InventoryRead,
     Permission.InventoryCategoriesRead,
     Permission.InventoryBrandsRead,
+    Permission.MaintenanceRead,
+    /** Lecturas mínimas para el tablero tras aceptar invitación. */
+    Permission.CustomersRead,
+    Permission.VehiclesRead,
   ],
-  FLEET_MANAGER: [...OPERATIONS_READ, ...OPERATIONS_WRITE],
+  FLEET_MANAGER: [
+    ...OPERATIONS_READ,
+    ...OPERATIONS_WRITE,
+    /** Indicadores de stock en el dashboard. */
+    Permission.InventoryRead,
+  ],
   CUSTOMER: [],
 };
 

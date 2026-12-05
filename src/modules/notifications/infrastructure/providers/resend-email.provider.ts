@@ -27,10 +27,16 @@ function requireResendApiKey(): string {
 export class ResendEmailProvider implements EmailProvider {
   readonly providerId = 'resend';
 
-  private readonly client: Resend;
+  private client: Resend | null = null;
 
-  constructor(private readonly logger: AppLogger) {
-    this.client = new Resend(requireResendApiKey());
+  constructor(private readonly logger: AppLogger) {}
+
+  /** Lazy: Nest instancia todos los adapters; solo Resend exige API key al enviar. */
+  private getClient(): Resend {
+    if (!this.client) {
+      this.client = new Resend(requireResendApiKey());
+    }
+    return this.client;
   }
 
   async send(message: EmailMessage): Promise<EmailSendResult> {
@@ -38,7 +44,7 @@ export class ResendEmailProvider implements EmailProvider {
       ? `${message.from.name} <${message.from.email}>`
       : message.from.email;
 
-    const result = await this.client.emails.send({
+    const result = await this.getClient().emails.send({
       from,
       to: message.to.email,
       subject: message.subject,

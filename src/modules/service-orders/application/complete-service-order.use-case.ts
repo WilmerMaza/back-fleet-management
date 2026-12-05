@@ -1,9 +1,9 @@
 /**
- * Complete atómico: orden + km + inventario en una sola TX (contrato 06).
- * Desviación D3: sin upsert de maintenance_schedules (tablas no existen).
+ * Complete atómico: orden + km + inventario + upsert maintenance en una TX (06).
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
+import { UpsertScheduleFromOrderService } from '../../maintenance/application/upsert-schedule-from-order.service.js';
 import { Errors } from '../../../shared/common/app-error.js';
 import { formatQty, qty } from '../../../shared/common/decimal.js';
 import { canComplete } from '../domain/order-status.js';
@@ -25,6 +25,7 @@ export class CompleteServiceOrderUseCase {
     @Inject(SERVICE_ORDER_REPOSITORY) private readonly orders: ServiceOrderRepository,
     @Inject(INVENTORY_STOCK_PORT) private readonly inventory: InventoryStockPort,
     @Inject(VEHICLE_MILEAGE_PORT) private readonly mileage: VehicleMileagePort,
+    private readonly maintenanceUpsert: UpsertScheduleFromOrderService,
     private readonly audit: AuditService,
   ) {}
 
@@ -78,6 +79,23 @@ export class CompleteServiceOrderUseCase {
           actorId: input.actorId,
           reason: `Orden ${order.orderNumber}`,
           lines,
+        },
+        tx,
+      );
+
+      await this.maintenanceUpsert.execute(
+        {
+          id: order.id,
+          businessId: order.businessId,
+          vehicleId: order.vehicleId,
+          mileage: order.mileage,
+          nextMaintenanceMileage: order.nextMaintenanceMileage,
+          nextMaintenanceDate: order.nextMaintenanceDate,
+          maintenanceRule: order.maintenanceRule,
+          items: order.items.map((item) => ({
+            serviceTypeId: item.serviceTypeId,
+            serviceTypeCode: item.serviceTypeCode,
+          })),
         },
         tx,
       );

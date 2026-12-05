@@ -265,7 +265,7 @@ Guards: mismo patrón que customers — `@UseGuards(AuthGuard)` + `@RequirePermi
 | --- | --- | --- | --- |
 | **D1** | Catálogo `service_types` (05) no existe | Create con `serviceTypeId` | (a) Implementar módulo/tablas mínimas 05 en paralelo; (b) diferir items tipados — **contradice** payload 06 |
 | **D2** | Permisos `orders.read` / `orders.write` ausentes | List/create/patch/status seguros | Extender `Permission` + roles; documentar mapeo |
-| **D3** | Complete paso 5 `maintenance_schedules` | Complete “completo” vs contrato | (a) Módulo mínimo maintenance + port; (b) Complete v1 **sin** upsert y documentar desviación temporal del contrato 06 § complete.5; (c) no-op si campos next* null |
+| **D3** | Complete paso 5 `maintenance_schedules` | **Resuelto:** módulo `maintenance` + upsert en complete (no-op si next* null) |
 | **D4** | Cantidad a descontar: prevista vs consumida (extensión mock 2026-11-02) | Exactitud de EXIT | v1: descontar `quantity` de usage; diferir `quantity_consumed` / “no realizado” hasta 16 |
 | **D5** | Alcance de `search` | Contrato list | Mínimo `orderNumber`; ampliar placa/cliente/servicio o 400 documentado |
 | **D6** | Body exacto de `/complete` y PATCH | DTOs | Contrato 06 no detalla JSON de complete (mileage, etc.) — inferir de efectos + mock front; **congelar** shape en implementación y reflejar en 06 si difiere |

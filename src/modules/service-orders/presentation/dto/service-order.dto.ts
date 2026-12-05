@@ -151,6 +151,61 @@ export class ChangeStatusDto {
   status!: (typeof SERVICE_ORDER_STATUSES)[number];
 }
 
+/** POST …/service-orders/:id/items — servicio ADDITIONAL (contrato 16). */
+export class AddServiceOrderItemDto {
+  @IsUUID()
+  serviceTypeId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProductUsageDto)
+  productUsages?: ProductUsageDto[];
+}
+
+/** POST …/items/:itemId/product-usages — producto previsto (no mueve stock). */
+export class AddProductUsageDto {
+  @IsUUID()
+  productId!: string;
+
+  @Matches(QTY)
+  quantity!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  unit?: string;
+
+  @IsOptional()
+  @IsString()
+  unitPrice?: string;
+}
+
+/** PATCH …/items/:itemId/product-usages/:productId */
+export class UpdateProductUsageDto {
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @IsOptional()
+  @Matches(QTY)
+  quantity?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  unit?: string;
+
+  @IsOptional()
+  @IsString()
+  unitPrice?: string;
+}
+
 export class ListServiceOrdersQueryDto {
   @IsOptional()
   @IsEnum(SERVICE_ORDER_STATUSES)

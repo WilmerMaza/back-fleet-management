@@ -58,6 +58,18 @@ Por eso documentamos aquí y verificamos contra el catálogo de PostgreSQL.
 | Riesgo si se elimina | Empresas duplicadas con el mismo NIT. |
 | Por qué no en Prisma | Índice parcial; un `@@unique([businessId, nit])` global bloquearía PERSON con `nit` null/conflictivo de forma incorrecta. |
 
+### `suppliers_business_nit_unique`
+
+| Campo | Valor |
+| --- | --- |
+| Tabla | `suppliers` |
+| Tipo | UNIQUE INDEX parcial |
+| SQL | `CREATE UNIQUE INDEX "suppliers_business_nit_unique" ON "suppliers"("business_id", "nit") WHERE "nit" IS NOT NULL AND btrim("nit") <> '';` |
+| Migración | `prisma/migrations/20261205010000_suppliers/migration.sql` |
+| Motivo | NIT único por negocio cuando está informado. |
+| Riesgo si se elimina | Proveedores duplicados con el mismo NIT. |
+| Por qué no en Prisma | Índice parcial; `@@unique([businessId, nit])` bloquearía múltiples filas con `nit` null. |
+
 ### `fleet_vehicles_open_assignment_unique`
 
 | Campo | Valor |

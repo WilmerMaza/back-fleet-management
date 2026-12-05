@@ -17,8 +17,11 @@ import { SetPasswordUseCase } from './application/set-password.use-case.js';
 import { SwitchBusinessUseCase } from './application/switch-business.use-case.js';
 import { ValidateInvitationUseCase } from './application/validate-invitation.use-case.js';
 import { InviteBusinessMemberUseCase } from './application/invite-business-member.use-case.js';
+import { ListBusinessInvitationsUseCase } from './application/list-business-invitations.use-case.js';
 import { ListBusinessUsersUseCase } from './application/list-business-users.use-case.js';
 import { GetBusinessUserUseCase } from './application/get-business-user.use-case.js';
+import { ResendBusinessInvitationUseCase } from './application/resend-business-invitation.use-case.js';
+import { RevokeBusinessInvitationUseCase } from './application/revoke-business-invitation.use-case.js';
 import { UpdateBusinessUserUseCase } from './application/update-business-user.use-case.js';
 import { UnlinkGoogleUseCase } from './application/unlink-google.use-case.js';
 import { UpdateMeUseCase } from './application/update-me.use-case.js';
@@ -52,6 +55,9 @@ import { BusinessUsersController } from './presentation/business-users.controlle
     GetBusinessUserUseCase,
     UpdateBusinessUserUseCase,
     InviteBusinessMemberUseCase,
+    ListBusinessInvitationsUseCase,
+    ResendBusinessInvitationUseCase,
+    RevokeBusinessInvitationUseCase,
   ],
 })
 export class IdentityModule {}

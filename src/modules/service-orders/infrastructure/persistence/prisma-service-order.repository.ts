@@ -20,6 +20,8 @@ import type {
 import type { TransactionClient } from '../../application/ports/unit-of-work.js';
 
 const includeTree = {
+  customer: true,
+  vehicle: true,
   items: {
     orderBy: { position: 'asc' as const },
     include: { productUsages: true },
@@ -318,6 +320,375 @@ export class PrismaServiceOrderRepository implements ServiceOrderRepository {
     });
   }
 
+  async addItem(
+    businessId: string,
+    orderId: string,
+    actorId: string,
+    item: CreateServiceOrderData['items'][number],
+  ): Promise<ServiceOrderRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.serviceOrder.findFirst({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      if (!current) {
+        throw Errors.serviceOrderNotFound();
+      }
+      try {
+        assertEditable(current.status as ServiceOrderStatus);
+      } catch {
+        throw Errors.orderNotEditable();
+      }
+      const duplicate = current.items.some((row) => row.serviceTypeId === item.serviceTypeId);
+      if (duplicate) {
+        throw Errors.invalidMovement('Ese servicio ya está en la orden.');
+      }
+      const serviceType = await tx.serviceType.findFirst({
+        where: {
+          id: item.serviceTypeId,
+          businessId,
+          status: 'ACTIVE',
+        },
+      });
+      if (!serviceType) {
+        throw Errors.serviceTypeNotFound();
+      }
+      const maxPosition = current.items.reduce((max, row) => Math.max(max, row.position), -1);
+      const itemId = randomUUID();
+      await tx.serviceOrderItem.create({
+        data: {
+          id: itemId,
+          businessId,
+          serviceOrderId: orderId,
+          serviceTypeId: serviceType.id,
+          serviceTypeCode: serviceType.code,
+          serviceTypeName: serviceType.name,
+          notes: item.notes?.trim() || null,
+          position: maxPosition + 1,
+          origin: 'ADDITIONAL',
+          executionStatus: 'PENDING_AUTHORIZATION',
+        },
+      });
+      for (const usage of item.productUsages) {
+        const amount = qty(usage.quantity);
+        if (amount.lte(0)) {
+          throw Errors.invalidQuantity();
+        }
+        const product = await tx.product.findFirst({
+          where: {
+            id: usage.productId,
+            businessId,
+            status: 'ACTIVE',
+          },
+        });
+        if (!product) {
+          throw Errors.productNotFound();
+        }
+        await tx.serviceOrderProductUsage.create({
+          data: {
+            id: randomUUID(),
+            businessId,
+            serviceOrderItemId: itemId,
+            productId: product.id,
+            productName: product.name,
+            sku: product.sku,
+            quantity: new Prisma.Decimal(amount.toFixed(3)),
+            unit: usage.unit?.trim() || product.unit,
+            quantityConsumed: usage.quantityConsumed
+              ? new Prisma.Decimal(qty(usage.quantityConsumed).toFixed(3))
+              : null,
+            unitPrice: usage.unitPrice
+              ? new Prisma.Decimal(Number(usage.unitPrice).toFixed(2))
+              : product.salePrice,
+          },
+        });
+      }
+      await tx.serviceOrder.update({
+        where: { id: orderId },
+        data: { updatedBy: actorId },
+      });
+      await this.audit.record(
+        {
+          businessId,
+          actorUserId: actorId,
+          action: 'ORDER_ITEM_ADDED',
+          entityType: 'SERVICE_ORDER',
+          entityId: orderId,
+          metadata: {
+            orderNumber: current.orderNumber,
+            serviceTypeId: serviceType.id,
+            serviceTypeName: serviceType.name,
+            itemId,
+            origin: 'ADDITIONAL',
+          },
+        },
+        tx,
+      );
+      const updated = await tx.serviceOrder.findFirstOrThrow({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      return mapOrder(updated);
+    });
+  }
+
+  async addProductUsage(
+    businessId: string,
+    orderId: string,
+    itemId: string,
+    actorId: string,
+    usage: CreateServiceOrderData['items'][number]['productUsages'][number],
+  ): Promise<ServiceOrderRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.serviceOrder.findFirst({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      if (!current) {
+        throw Errors.serviceOrderNotFound();
+      }
+      try {
+        assertEditable(current.status as ServiceOrderStatus);
+      } catch {
+        throw Errors.orderNotEditable();
+      }
+      const item = current.items.find((row) => row.id === itemId);
+      if (!item) {
+        throw Errors.invalidMovement('El servicio no pertenece a esta orden.');
+      }
+      if (item.productUsages.some((row) => row.productId === usage.productId)) {
+        throw Errors.invalidMovement('Ese producto ya está en el servicio.');
+      }
+      const amount = qty(usage.quantity);
+      if (amount.lte(0)) {
+        throw Errors.invalidQuantity();
+      }
+      const product = await tx.product.findFirst({
+        where: {
+          id: usage.productId,
+          businessId,
+          status: 'ACTIVE',
+        },
+      });
+      if (!product) {
+        throw Errors.productNotFound();
+      }
+      await tx.serviceOrderProductUsage.create({
+        data: {
+          id: randomUUID(),
+          businessId,
+          serviceOrderItemId: itemId,
+          productId: product.id,
+          productName: product.name,
+          sku: product.sku,
+          quantity: new Prisma.Decimal(amount.toFixed(3)),
+          unit: usage.unit?.trim() || product.unit,
+          unitPrice: usage.unitPrice
+            ? new Prisma.Decimal(Number(usage.unitPrice).toFixed(2))
+            : product.salePrice,
+        },
+      });
+      await tx.serviceOrder.update({
+        where: { id: orderId },
+        data: { updatedBy: actorId },
+      });
+      await this.audit.record(
+        {
+          businessId,
+          actorUserId: actorId,
+          action: 'ORDER_PRODUCT_USAGE_ADDED',
+          entityType: 'SERVICE_ORDER',
+          entityId: orderId,
+          metadata: {
+            orderNumber: current.orderNumber,
+            itemId,
+            productId: product.id,
+            productName: product.name,
+            quantity: amount.toFixed(3),
+          },
+        },
+        tx,
+      );
+      const updated = await tx.serviceOrder.findFirstOrThrow({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      return mapOrder(updated);
+    });
+  }
+
+  async updateProductUsage(
+    businessId: string,
+    orderId: string,
+    itemId: string,
+    productId: string,
+    actorId: string,
+    patch: {
+      productId?: string;
+      quantity?: string;
+      unit?: string;
+      unitPrice?: string;
+    },
+  ): Promise<ServiceOrderRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.serviceOrder.findFirst({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      if (!current) {
+        throw Errors.serviceOrderNotFound();
+      }
+      try {
+        assertEditable(current.status as ServiceOrderStatus);
+      } catch {
+        throw Errors.orderNotEditable();
+      }
+      const item = current.items.find((row) => row.id === itemId);
+      if (!item) {
+        throw Errors.invalidMovement('El servicio no pertenece a esta orden.');
+      }
+      const usage = item.productUsages.find((row) => row.productId === productId);
+      if (!usage) {
+        throw Errors.invalidMovement('El producto no está en este servicio.');
+      }
+      const nextProductId = patch.productId ?? productId;
+      if (nextProductId !== productId) {
+        if (item.productUsages.some((row) => row.productId === nextProductId)) {
+          throw Errors.invalidMovement('Ese producto ya está en el servicio.');
+        }
+      }
+      let productName = usage.productName;
+      let sku = usage.sku;
+      let unit = patch.unit?.trim() || usage.unit;
+      let unitPrice = usage.unitPrice;
+      if (nextProductId !== productId || patch.unitPrice != null) {
+        const product = await tx.product.findFirst({
+          where: {
+            id: nextProductId,
+            businessId,
+            status: 'ACTIVE',
+          },
+        });
+        if (!product) {
+          throw Errors.productNotFound();
+        }
+        if (nextProductId !== productId) {
+          productName = product.name;
+          sku = product.sku;
+          unit = patch.unit?.trim() || product.unit;
+          unitPrice = product.salePrice;
+        }
+        if (patch.unitPrice != null) {
+          unitPrice = new Prisma.Decimal(Number(patch.unitPrice).toFixed(2));
+        }
+      } else if (patch.unitPrice != null) {
+        unitPrice = new Prisma.Decimal(Number(patch.unitPrice).toFixed(2));
+      }
+      let quantity = usage.quantity;
+      if (patch.quantity != null) {
+        const amount = qty(patch.quantity);
+        if (amount.lte(0)) {
+          throw Errors.invalidQuantity();
+        }
+        quantity = new Prisma.Decimal(amount.toFixed(3));
+      }
+      await tx.serviceOrderProductUsage.update({
+        where: { id: usage.id },
+        data: {
+          productId: nextProductId,
+          productName,
+          sku,
+          quantity,
+          unit,
+          unitPrice,
+        },
+      });
+      await tx.serviceOrder.update({
+        where: { id: orderId },
+        data: { updatedBy: actorId },
+      });
+      await this.audit.record(
+        {
+          businessId,
+          actorUserId: actorId,
+          action: 'ORDER_PRODUCT_USAGE_UPDATED',
+          entityType: 'SERVICE_ORDER',
+          entityId: orderId,
+          metadata: {
+            orderNumber: current.orderNumber,
+            itemId,
+            productId,
+            nextProductId,
+            quantity: String(quantity),
+          },
+        },
+        tx,
+      );
+      const updated = await tx.serviceOrder.findFirstOrThrow({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      return mapOrder(updated);
+    });
+  }
+
+  async removeProductUsage(
+    businessId: string,
+    orderId: string,
+    itemId: string,
+    productId: string,
+    actorId: string,
+  ): Promise<ServiceOrderRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.serviceOrder.findFirst({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      if (!current) {
+        throw Errors.serviceOrderNotFound();
+      }
+      try {
+        assertEditable(current.status as ServiceOrderStatus);
+      } catch {
+        throw Errors.orderNotEditable();
+      }
+      const item = current.items.find((row) => row.id === itemId);
+      if (!item) {
+        throw Errors.invalidMovement('El servicio no pertenece a esta orden.');
+      }
+      const usage = item.productUsages.find((row) => row.productId === productId);
+      if (!usage) {
+        throw Errors.invalidMovement('El producto no está en este servicio.');
+      }
+      await tx.serviceOrderProductUsage.delete({ where: { id: usage.id } });
+      await tx.serviceOrder.update({
+        where: { id: orderId },
+        data: { updatedBy: actorId },
+      });
+      await this.audit.record(
+        {
+          businessId,
+          actorUserId: actorId,
+          action: 'ORDER_PRODUCT_USAGE_REMOVED',
+          entityType: 'SERVICE_ORDER',
+          entityId: orderId,
+          metadata: {
+            orderNumber: current.orderNumber,
+            itemId,
+            productId,
+            productName: usage.productName,
+          },
+        },
+        tx,
+      );
+      const updated = await tx.serviceOrder.findFirstOrThrow({
+        where: { id: orderId, businessId },
+        include: includeTree,
+      });
+      return mapOrder(updated);
+    });
+  }
+
   async lockForUpdate(
     tx: TransactionClient,
     businessId: string,
@@ -387,6 +758,8 @@ function parseRule(value?: string | null): MaintenanceRuleType | null {
 }
 
 function mapOrder(row: OrderRow): ServiceOrderRecord {
+  const customer = row.customer;
+  const vehicle = row.vehicle;
   return {
     id: row.id,
     businessId: row.businessId,
@@ -410,6 +783,11 @@ function mapOrder(row: OrderRow): ServiceOrderRecord {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     updatedBy: row.updatedBy,
+    customerName: customer ? formatCustomerName(customer) : undefined,
+    vehiclePlate: vehicle?.plate,
+    vehicleLabel: vehicle
+      ? `${vehicle.plate} · ${vehicle.brand} ${vehicle.line}`
+      : undefined,
     items: row.items.map((item) => ({
       id: item.id,
       serviceTypeId: item.serviceTypeId,
@@ -433,4 +811,12 @@ function mapOrder(row: OrderRow): ServiceOrderRecord {
       })),
     })),
   };
+}
+
+function formatCustomerName(customer: OrderRow['customer']): string {
+  if (customer.type === 'COMPANY') {
+    return customer.tradeName || customer.legalName || customer.nit || 'Empresa';
+  }
+  const person = [customer.firstName, customer.lastName].filter(Boolean).join(' ');
+  return person || customer.documentNumber || 'Cliente';
 }

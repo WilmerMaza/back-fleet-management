@@ -46,6 +46,10 @@ export interface ServiceOrderRecord {
   updatedAt: string;
   updatedBy: string | null;
   items: OrderItemRecord[];
+  /** Proyección de lectura (listado / ficha). */
+  customerName?: string;
+  vehiclePlate?: string;
+  vehicleLabel?: string;
 }
 
 export interface CreateOrderItemInput {
@@ -115,6 +119,43 @@ export interface ServiceOrderRepository {
     id: string,
     actorId: string,
     status: ServiceOrderStatus,
+  ): Promise<ServiceOrderRecord>;
+  /** Agrega un servicio ADDITIONAL a una orden abierta / en progreso. */
+  addItem(
+    businessId: string,
+    orderId: string,
+    actorId: string,
+    item: CreateOrderItemInput,
+  ): Promise<ServiceOrderRecord>;
+  /** Agrega producto previsto a un ítem. No mueve stock. */
+  addProductUsage(
+    businessId: string,
+    orderId: string,
+    itemId: string,
+    actorId: string,
+    usage: CreateOrderItemInput['productUsages'][number],
+  ): Promise<ServiceOrderRecord>;
+  /** Actualiza cantidad prevista o sustituye el producto de una línea. */
+  updateProductUsage(
+    businessId: string,
+    orderId: string,
+    itemId: string,
+    productId: string,
+    actorId: string,
+    patch: {
+      productId?: string;
+      quantity?: string;
+      unit?: string;
+      unitPrice?: string;
+    },
+  ): Promise<ServiceOrderRecord>;
+  /** Quita una línea de producto del ítem. */
+  removeProductUsage(
+    businessId: string,
+    orderId: string,
+    itemId: string,
+    productId: string,
+    actorId: string,
   ): Promise<ServiceOrderRecord>;
   lockForUpdate(
     tx: TransactionClient,

@@ -270,11 +270,17 @@ describe('Productos e inventario (Postgres)', () => {
       .send({ productId: oil.body.id, targetStock: '5.000' })
       .expect(400);
 
+    const supplier = await request(app.getHttpServer())
+      .post(`/api/v1/businesses/${DEMO}/suppliers`)
+      .set(auth(admin.body.accessToken, DEMO))
+      .send({ name: 'Lubricantes SA', nit: '900111222' })
+      .expect(201);
+
     const receipt = await request(app.getHttpServer())
       .post(`/api/v1/businesses/${DEMO}/purchase-receipts`)
       .set(auth(admin.body.accessToken, DEMO))
       .send({
-        supplierName: 'Lubricantes SA',
+        supplierId: supplier.body.id,
         documentRef: 'FC-100',
         receivedAt: new Date().toISOString(),
         operationKey: 'purchase:demo:fc-100',
@@ -286,12 +292,14 @@ describe('Productos e inventario (Postgres)', () => {
       .expect(201);
 
     expect(receipt.body.lines).toHaveLength(2);
+    expect(receipt.body.supplierId).toBe(supplier.body.id);
+    expect(receipt.body.supplierName).toBe('Lubricantes SA');
 
     const again = await request(app.getHttpServer())
       .post(`/api/v1/businesses/${DEMO}/purchase-receipts`)
       .set(auth(admin.body.accessToken, DEMO))
       .send({
-        supplierName: 'Lubricantes SA',
+        supplierId: supplier.body.id,
         documentRef: 'FC-100',
         receivedAt: new Date().toISOString(),
         operationKey: 'purchase:demo:fc-100',
@@ -415,11 +423,17 @@ describe('Productos e inventario (Postgres)', () => {
       where: { businessId: DEMO, productId: demoOil.body.id },
     });
 
+    const supplier = await request(app.getHttpServer())
+      .post(`/api/v1/businesses/${DEMO}/suppliers`)
+      .set(auth(admin.body.accessToken, DEMO))
+      .send({ name: 'Cruz tenant' })
+      .expect(201);
+
     await request(app.getHttpServer())
       .post(`/api/v1/businesses/${DEMO}/purchase-receipts`)
       .set(auth(admin.body.accessToken, DEMO))
       .send({
-        supplierName: 'Cruz tenant',
+        supplierId: supplier.body.id,
         receivedAt: new Date().toISOString(),
         lines: [
           { productId: demoOil.body.id, quantity: '3.000', unit: 'L' },
@@ -435,9 +449,11 @@ describe('Productos e inventario (Postgres)', () => {
         where: { businessId: DEMO, productId: demoOil.body.id },
       }),
     ).toBe(movementsBefore);
-    expect(await prisma.purchaseReceipt.count({ where: { businessId: DEMO, supplierName: 'Cruz tenant' } })).toBe(
-      0,
-    );
+    expect(
+      await prisma.purchaseReceipt.count({
+        where: { businessId: DEMO, supplierId: supplier.body.id },
+      }),
+    ).toBe(0);
   });
 
   it('salida y ajuste concurrentes: stock nunca negativo y último movimiento cuadra saldo', async () => {

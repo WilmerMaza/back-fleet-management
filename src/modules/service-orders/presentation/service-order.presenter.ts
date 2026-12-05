@@ -22,6 +22,9 @@ export function presentServiceOrder(order: ServiceOrderRecord) {
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     updatedBy: order.updatedBy,
+    customerName: order.customerName,
+    vehiclePlate: order.vehiclePlate,
+    vehicleLabel: order.vehicleLabel,
     items: order.items.map((item) => ({
       id: item.id,
       serviceTypeId: item.serviceTypeId,

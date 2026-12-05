@@ -15,7 +15,10 @@ Implementación integral (perfil, seguridad, notificaciones personales y directo
 | GET | `/businesses/:businessId/users` | `users.read` | Listado de miembros |
 | GET | `/businesses/:businessId/users/:userId` | `users.admin` | Detalle |
 | PATCH | `/businesses/:businessId/users/:userId` | `users.admin` | Roles / estado membresía |
+| GET | `/businesses/:businessId/users/invitations` | `users.read` | Invitaciones del negocio |
 | POST | `/businesses/:businessId/users/invitations` | `users.admin` | Invitación + correo (sin token en respuesta) |
+| POST | `/businesses/:businessId/users/invitations/:id/resend` | `users.admin` | Reenviar correo (rota token solo si envío OK) |
+| POST | `/businesses/:businessId/users/invitations/:id/revoke` | `users.admin` | Cancelar pendiente |
 
 Permisos nuevos en seed: `users.read`, `users.admin` (rol `ADMIN`).
 
@@ -23,7 +26,7 @@ Permisos nuevos en seed: `users.read`, `users.admin` (rol `ADMIN`).
 
 - Menú usuario: **Mi perfil**, **Seguridad y acceso**, **Notificaciones**, **Cerrar sesión**.
 - Rutas: `/app/cuenta/perfil`, `/app/cuenta/seguridad`, `/app/cuenta/notificaciones`.
-- **Usuarios** (`/app/users`): listado HTTP + **Invitar miembro** (correo + rol).
+- **Usuarios** (`/app/users`): miembros + invitaciones pendientes (reenviar / cancelar) + **Invitar miembro**.
 
 ## Migración
 
@@ -33,6 +36,6 @@ Tras desplegar: `npx prisma migrate deploy` y `npx prisma db seed` (o actualizar
 
 ## Pendiente (fuera de este corte)
 
-- §8.3+ del brief original (reenvío tenant, suspender/remover con estados dedicados, `createdAt` de membresía).
+- Suspender/remover con estados dedicados, `createdAt` de membresía.
 - Recuperación de contraseña en UI de seguridad (reutilizar endpoint si existe).
 - Avatar / teléfono en perfil (sin campo en modelo actual).

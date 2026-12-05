@@ -218,4 +218,26 @@ export const Errors = {
     ),
   classificationInactive: (message = 'No se puede asignar una categoría o marca inactiva.') =>
     new AppError('CLASSIFICATION_INACTIVE', message, 409),
+  supplierNotFound: () =>
+    new AppError('SUPPLIER_NOT_FOUND', 'Proveedor no encontrado.', 404),
+  supplierInvalid: (message = 'Datos de proveedor inválidos.') =>
+    new AppError('SUPPLIER_INVALID', message, 400),
+  supplierNameExists: () =>
+    new AppError(
+      'SUPPLIER_NAME_EXISTS',
+      'Ya existe un proveedor con ese nombre en este negocio.',
+      409,
+    ),
+  supplierNitExists: () =>
+    new AppError(
+      'SUPPLIER_NIT_EXISTS',
+      'Ya existe un proveedor con ese NIT en este negocio.',
+      409,
+    ),
+  supplierInactive: () =>
+    new AppError(
+      'SUPPLIER_INACTIVE',
+      'El proveedor está inactivo y no se puede usar en una recepción.',
+      409,
+    ),
 };

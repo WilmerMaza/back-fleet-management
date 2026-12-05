@@ -8,6 +8,10 @@
 - `PATCH /businesses/{businessId}/service-orders/{id}`
 - `POST /businesses/{businessId}/service-orders/{id}/status`
 - `POST /businesses/{businessId}/service-orders/{id}/complete`
+- `POST /businesses/{businessId}/service-orders/{id}/items` → servicio ADDITIONAL (`origin` + `PENDING_AUTHORIZATION`, contrato 16)
+- `POST /businesses/{businessId}/service-orders/{id}/items/{itemId}/product-usages` → producto previsto (no mueve stock)
+- `PATCH /businesses/{businessId}/service-orders/{id}/items/{itemId}/product-usages/{productId}` → cantidad / sustitución
+- `DELETE /businesses/{businessId}/service-orders/{id}/items/{itemId}/product-usages/{productId}`
 
 ## Estados y transiciones
 
@@ -69,16 +73,20 @@ Si falla stock u otra regla → rollback completo + 409/422.
 | ----------------------------- | ------------------- |
 | `createdBy` + `createdAt`     | Generó el registro  |
 | `operatorUserId`              | Operó la orden      |
-| `technicianUserId`            | Ejecutó el servicio |
+| `technicianUserId`            | Técnico asignado / que ejecuta (opcional en el alta) |
 | `closedByUserId` + `closedAt` | Completó / cerró    |
 
 El back rellena `createdBy` / `closedByUserId` desde la sesión. El cliente puede enviar operador y técnico.
+
+**Cola de trabajo (producto):** el alta **no** exige `technicianUserId`. Cualquier rol con permiso de escritura crea la orden (`OPEN`, técnico vacío). Los técnicos la toman después (PATCH `technicianUserId` desde listado/ficha). No autoasignar al creador aunque sea técnico.
 
 `search` filtra el conjunto completo (no la página). Mínimo: `orderNumber`. El mock también coincide placa, cliente y nombres de servicio; el HTTP debe documentar el mismo alcance o devolver 400 si no lo soporta.
 
 `sortBy` admitido en mock: `orderNumber` | `openedAt` (default) | `updatedAt` | `status` | `mileage`. Default `sortDir=desc`.
 
 Historial de la ficha: hasta que exista `GET .../audit-logs?entityType=SERVICE_ORDER&entityId=`, el repositorio expone `listActivity` (mock lee `audit_logs` de la orden y adjuntos cuyo padre es la orden). No hay estado ni evidencias por ítem: `attachments.entityType=SERVICE_ORDER`.
+
+**Proyección de lectura** (listado / GET detalle / respuesta create): además de `customerId` / `vehicleId`, el API incluye `customerName`, `vehiclePlate` y `vehicleLabel` (`PLACA · Marca Línea`) para la UI. No se envían en create/PATCH.
 
 ## Implementación Nest (Lote 4)
 

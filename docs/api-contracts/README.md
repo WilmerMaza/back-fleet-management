@@ -31,6 +31,7 @@ Content-Type: application/json
 | [07-audit.md](./07-audit.md)                             | `audit_logs`, actores de orden y evidencias                           |
 | [08-attachments.md](./08-attachments.md)                 | Evidencias / storage                                                  |
 | [09-inventory.md](./09-inventory.md)                     | Productos y movimientos                                               |
+| [25-suppliers.md](./25-suppliers.md)                     | Proveedores (catálogo + recepción)                                    |
 | [11-maintenance.md](./11-maintenance.md)                 | Mantenimiento programado                                              |
 
 ## MVP 2 / 3 / expansión (stubs)

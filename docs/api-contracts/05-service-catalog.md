@@ -21,5 +21,6 @@
 ## Reglas
 
 - `code` unique por negocio, uppercase.
+- Listado ordenado por `code` ascendente (clave operativa del catálogo).
 - Desactivar (`INACTIVE`) no elimina historial.
 - Nuevos tipos (SOAT, LLANTAS, etc.) no requieren migración de esquema del núcleo.

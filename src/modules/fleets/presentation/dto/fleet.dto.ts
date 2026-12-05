@@ -46,6 +46,10 @@ export class ListFleetsQueryDto {
   search?: string;
 
   @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @IsOptional()
   @IsEnum(EntityStatus)
   status?: EntityStatus;
 

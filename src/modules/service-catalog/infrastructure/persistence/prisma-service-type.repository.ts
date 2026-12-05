@@ -30,7 +30,8 @@ export class PrismaServiceTypeRepository implements ServiceTypeRepositoryPort {
     }
     const rows = await this.prisma.serviceType.findMany({
       where,
-      orderBy: [{ status: 'asc' }, { name: 'asc' }],
+      /** Catálogo estable: código (numérico o alfanumérico) como clave operativa. */
+      orderBy: { code: 'asc' },
     });
     return rows.map(toRecord);
   }

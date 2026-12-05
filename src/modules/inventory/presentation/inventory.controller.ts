@@ -134,7 +134,7 @@ export class InventoryController {
     const receipt = await this.createPurchaseReceipt.execute({
       businessId,
       actorId: ctx.userId,
-      supplierName: body.supplierName,
+      supplierId: body.supplierId,
       documentRef: body.documentRef,
       receivedAt: body.receivedAt,
       notes: body.notes,

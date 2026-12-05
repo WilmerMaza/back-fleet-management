@@ -88,6 +88,14 @@ enum MaintenanceRuleType {
   CUSTOM
 }
 
+enum MaintenanceScheduleStatus {
+  SCHEDULED
+  UPCOMING
+  OVERDUE
+  DONE
+  CANCELLED
+}
+
 model Business {
   id        String         @id @default(uuid()) @db.Uuid
   name      String
@@ -107,6 +115,7 @@ model Business {
   products      Product[]
   productCategories ProductCategory[]
   productBrands     ProductBrand[]
+  suppliers         Supplier[]
   movements         InventoryMovement[]
   purchaseReceipts  PurchaseReceipt[]
   customers     Customer[]
@@ -118,6 +127,7 @@ model Business {
   serviceOrders ServiceOrder[]
   serviceOrderItems ServiceOrderItem[]
   serviceOrderProductUsages ServiceOrderProductUsage[]
+  maintenanceSchedules MaintenanceSchedule[]
   auditLogs     AuditLog[]
 
   @@unique([taxId])
@@ -400,9 +410,39 @@ model InventoryMovement {
 }
 
 /// Recepción de compra (inventario). No es factura ni cuenta por pagar.
+/// Proveedor del taller (catálogo). Nombre normalizado único por negocio.
+model Supplier {
+  id             String   @id @default(uuid()) @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  name           String   @db.VarChar(180)
+  normalizedName String   @map("normalized_name") @db.VarChar(180)
+  /// UNIQUE parcial en SQL cuando no vacío — docs/db-constraints.md
+  nit            String?  @db.VarChar(30)
+  contactName    String?  @map("contact_name") @db.VarChar(180)
+  phone          String?  @db.VarChar(40)
+  email          String?  @db.VarChar(180)
+  address        String?  @db.VarChar(240)
+  notes          String?  @db.VarChar(500)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy      String?  @map("created_by") @db.Uuid
+  updatedBy      String?  @map("updated_by") @db.Uuid
+
+  business Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  receipts PurchaseReceipt[]
+
+  @@unique([businessId, id])
+  @@unique([businessId, normalizedName])
+  @@index([businessId, isActive])
+  @@map("suppliers")
+}
+
+/// Recepción de compra (inventario). `supplierName` es snapshot; `supplierId` opcional en históricos.
 model PurchaseReceipt {
   id            String   @id @default(uuid()) @db.Uuid
   businessId    String   @map("business_id") @db.Uuid
+  supplierId    String?  @map("supplier_id") @db.Uuid
   supplierName  String   @map("supplier_name") @db.VarChar(180)
   documentRef   String?  @map("document_ref") @db.VarChar(80)
   receivedAt    DateTime @map("received_at") @db.Timestamptz(6)
@@ -413,11 +453,13 @@ model PurchaseReceipt {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   business Business              @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  supplier Supplier?             @relation(fields: [businessId, supplierId], references: [businessId, id], onDelete: Restrict)
   lines    PurchaseReceiptLine[]
 
   @@unique([businessId, id])
   @@unique([businessId, operationKey])
   @@index([businessId, receivedAt(sort: Desc)])
+  @@index([businessId, supplierId])
   @@map("purchase_receipts")
 }
 
@@ -511,6 +553,7 @@ model Vehicle {
   mileageLogs   VehicleMileageLog[]
   assignments   FleetVehicle[]
   serviceOrders ServiceOrder[]
+  maintenanceSchedules MaintenanceSchedule[]
 
   /// H-07 Fase 1: soporte para FK compuestas (business_id, id)
   @@unique([businessId, id])
@@ -636,6 +679,7 @@ model ServiceType {
 
   business Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
   items    ServiceOrderItem[]
+  maintenanceSchedules MaintenanceSchedule[]
 
   /// H-07: soporte FK compuestas (business_id, id) para órdenes futuras
   @@unique([businessId, id])
@@ -643,6 +687,36 @@ model ServiceType {
   @@index([businessId, status])
   @@index([businessId, name])
   @@map("service_types")
+}
+
+/// Programación de próximo mantenimiento (contrato 11). Nace al completar orden.
+model MaintenanceSchedule {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  businessId         String                     @map("business_id") @db.Uuid
+  vehicleId          String                     @map("vehicle_id") @db.Uuid
+  serviceTypeId      String                     @map("service_type_id") @db.Uuid
+  serviceTypeCode    String                     @map("service_type_code") @db.VarChar(60)
+  ruleType           MaintenanceRuleType        @map("rule_type")
+  everyKm            Int?                       @map("every_km")
+  everyMonths        Int?                       @map("every_months")
+  nextDueMileage     Int?                       @map("next_due_mileage")
+  nextDueDate        DateTime?                  @map("next_due_date") @db.Date
+  lastServiceMileage Int?                       @map("last_service_mileage")
+  lastServiceDate    DateTime?                  @map("last_service_date") @db.Date
+  status             MaintenanceScheduleStatus  @default(SCHEDULED)
+  sourceOrderId      String?                    @map("source_order_id") @db.Uuid
+  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business    Business    @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  vehicle     Vehicle     @relation(fields: [businessId, vehicleId], references: [businessId, id], onDelete: Restrict)
+  serviceType ServiceType @relation(fields: [businessId, serviceTypeId], references: [businessId, id], onDelete: Restrict)
+
+  @@unique([businessId, id])
+  @@unique([businessId, vehicleId, serviceTypeCode])
+  @@index([businessId, status])
+  @@index([businessId, vehicleId])
+  @@map("maintenance_schedules")
 }
 
 /// Órdenes de trabajo (contrato 06). Create no descuenta stock; complete sí.

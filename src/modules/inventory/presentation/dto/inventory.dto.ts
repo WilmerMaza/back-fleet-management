@@ -94,10 +94,8 @@ export class PurchaseReceiptLineDto {
 }
 
 export class CreatePurchaseReceiptDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(180)
-  supplierName!: string;
+  @IsUUID()
+  supplierId!: string;
 
   @IsOptional()
   @IsString()

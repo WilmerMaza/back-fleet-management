@@ -23,7 +23,7 @@ Visión de producto / líneas de negocio (estratégico, no backlog): [`estrategi
 
 Auditorías (consulta, no estándar operativo): [`audits/backend-architecture-global-audit.md`](./audits/backend-architecture-global-audit.md) · [`audits/architecture-rules-audit.md`](./audits/architecture-rules-audit.md) · auth [`audits/auth-hardening-fixes.md`](./audits/auth-hardening-fixes.md) · tenant FK [`audits/tenant-referential-integrity-audit.md`](./audits/tenant-referential-integrity-audit.md).
 
-Auth multiempresa (en curso): [`architecture/AUTHENTICATION_AUDIT.md`](./architecture/AUTHENTICATION_AUDIT.md) · [`authentication/DECISIONS.md`](./authentication/DECISIONS.md) · [`authentication/PENDING.md`](./authentication/PENDING.md) · [`authentication/google-authentication.md`](./authentication/google-authentication.md) · [`architecture/multi-tenant-authorization.md`](./architecture/multi-tenant-authorization.md).
+Auth multiempresa (en curso): [`architecture/AUTHENTICATION_AUDIT.md`](./architecture/AUTHENTICATION_AUDIT.md) · [`authentication/DECISIONS.md`](./authentication/DECISIONS.md) · [`authentication/PENDING.md`](./authentication/PENDING.md) · [`authentication/google-authentication.md`](./authentication/google-authentication.md) · [`architecture/multi-tenant-authorization.md`](./architecture/multi-tenant-authorization.md) · onboarding por invitación (análisis): [`architecture/INVITATION_ONBOARDING_ANALYSIS.md`](./architecture/INVITATION_ONBOARDING_ANALYSIS.md).
 
 Correo transaccional: [`architecture/EMAIL_INFRASTRUCTURE_AUDIT.md`](./architecture/EMAIL_INFRASTRUCTURE_AUDIT.md) · [`architecture/EMAIL_NOTIFICATIONS.md`](./architecture/EMAIL_NOTIFICATIONS.md).
 
@@ -37,11 +37,12 @@ Correo transaccional: [`architecture/EMAIL_INFRASTRUCTURE_AUDIT.md`](./architect
 | Vehículos + km | [03-vehicles](./api-contracts/03-vehicles.md) | `vehicles/` | Listo |
 | Flotas | [04-fleets](./api-contracts/04-fleets.md) | `fleets/` | Listo |
 | Productos / inventario | [09-inventory](./api-contracts/09-inventory.md), [PRODUCTS_INVENTORY_SPEC](./PRODUCTS_INVENTORY_SPEC.md) | `products/`, `inventory/` | Listo |
+| Proveedores | [25-suppliers](./api-contracts/25-suppliers.md) | `suppliers/` | Listo (greenfield) |
 | Auditoría | [07-audit](./api-contracts/07-audit.md) | `audit/` | Writer listo |
 | Catálogo servicios | [05-service-catalog](./api-contracts/05-service-catalog.md) | `service-catalog/` | Listo (greenfield) |
 | Órdenes + complete | [06-service-orders](./api-contracts/06-service-orders.md) · diseño [architecture/service-orders-module-design.md](./architecture/service-orders-module-design.md) | — | Pendiente (diseño listo; sin código) |
 | Evidencias | [08-attachments](./api-contracts/08-attachments.md) | — | Pendiente |
-| Mantenimiento | [11-maintenance](./api-contracts/11-maintenance.md) | — | Pendiente |
+| Mantenimiento | [11-maintenance](./api-contracts/11-maintenance.md) | `src/modules/maintenance/` | List + evaluate; upsert al complete de órdenes |
 | Sugerencias | [16-service-suggestions](./api-contracts/16-service-suggestions.md) | — | Mock en front |
 | Ventas | [17-sales](./api-contracts/17-sales.md) | — | Mock en front |
 | Documentos comerciales | [19-commercial-documents](./api-contracts/19-commercial-documents.md) · diseño [arquitectura-comercial/12](./arquitectura-comercial/12-lote-5a-modelo-comercial.md) | — | Propuesto (Lote 5A; sin Prisma) |
