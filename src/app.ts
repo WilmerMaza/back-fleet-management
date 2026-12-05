@@ -144,16 +144,23 @@ async function mountNest(): Promise<void> {
     app.useLogger(logger);
     app.setGlobalPrefix('api/v1');
     app.use(cookieParser());
-    /** Uno o varios orígenes separados por coma (FE Vercel + localhost). */
-    const corsOriginRaw = process.env.CORS_ORIGIN ?? 'http://localhost:4200';
-    const corsOrigin = corsOriginRaw.includes(',')
-      ? corsOriginRaw
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : corsOriginRaw;
+    /**
+     * Orígenes CORS: `CORS_ORIGIN` (uno o varios separados por coma) más
+     * localhost para probar el portal/cabina contra la API de Vercel.
+     */
+    const corsFromEnv = (process.env.CORS_ORIGIN ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const corsOrigin = [
+      ...new Set([
+        ...corsFromEnv,
+        'http://localhost:4200',
+        'http://127.0.0.1:4200',
+      ]),
+    ];
     app.enableCors({
-      origin: corsOrigin,
+      origin: corsOrigin.length === 1 ? corsOrigin[0] : corsOrigin,
       credentials: true,
     });
     app.useGlobalPipes(
