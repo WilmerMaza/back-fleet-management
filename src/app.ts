@@ -144,7 +144,14 @@ async function mountNest(): Promise<void> {
     app.useLogger(logger);
     app.setGlobalPrefix('api/v1');
     app.use(cookieParser());
-    const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:4200';
+    /** Uno o varios orígenes separados por coma (FE Vercel + localhost). */
+    const corsOriginRaw = process.env.CORS_ORIGIN ?? 'http://localhost:4200';
+    const corsOrigin = corsOriginRaw.includes(',')
+      ? corsOriginRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : corsOriginRaw;
     app.enableCors({
       origin: corsOrigin,
       credentials: true,
