@@ -6,10 +6,10 @@
 const DEV_PROVIDER = 'dev';
 
 /** Adapters implementados además de `dev`. */
-const IMPLEMENTED_PROVIDERS = ['resend'] as const;
+const IMPLEMENTED_PROVIDERS = ['resend', 'gmail'] as const;
 
 /** Reservados; validan en config pero fallan en NotificationsModule hasta implementar. */
-const PLANNED_PROVIDERS = ['ses', 'sendgrid'] as const;
+const PLANNED_PROVIDERS = ['ses', 'sendgrid', 'brevo'] as const;
 
 const SUPPORTED_PROVIDERS = new Set<string>([
   DEV_PROVIDER,
@@ -74,6 +74,19 @@ export function loadEmailConfig(): EmailConfig {
     throw new Error(
       'RESEND_API_KEY es obligatorio con EMAIL_PROVIDER=resend. Cree una en https://resend.com/api-keys',
     );
+  }
+
+  if (provider === 'gmail') {
+    const missing = ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN'].filter(
+      (key) => !process.env[key]?.trim(),
+    );
+    if (missing.length > 0) {
+      throw new Error(
+        `Con EMAIL_PROVIDER=gmail faltan: ${missing.join(', ')}. ` +
+          'Obtenga el refresh token con: npm run gmail:oauth-token ' +
+          '(independiente de GOOGLE_CLIENT_ID del Sign-In).',
+      );
+    }
   }
 
   return { provider, from, fromName, replyTo };

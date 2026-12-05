@@ -49,6 +49,28 @@ describe('loadEmailConfig', () => {
     expect(loadEmailConfig().provider).toBe('resend');
   });
 
+  it('exige credenciales GMAIL_* cuando EMAIL_PROVIDER=gmail', () => {
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('EMAIL_PROVIDER', 'gmail');
+    vi.stubEnv('EMAIL_FROM', 'me@gmail.com');
+    vi.stubEnv('GMAIL_CLIENT_ID', '');
+    vi.stubEnv('GMAIL_CLIENT_SECRET', '');
+    vi.stubEnv('GMAIL_REFRESH_TOKEN', '');
+    expect(() => loadEmailConfig()).toThrow(/GMAIL_CLIENT_ID/);
+  });
+
+  it('acepta gmail con OAuth completo en desarrollo', () => {
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('EMAIL_PROVIDER', 'gmail');
+    vi.stubEnv('EMAIL_FROM', 'me@gmail.com');
+    vi.stubEnv('GMAIL_CLIENT_ID', 'cid');
+    vi.stubEnv('GMAIL_CLIENT_SECRET', 'csecret');
+    vi.stubEnv('GMAIL_REFRESH_TOKEN', 'rtoken');
+    expect(loadEmailConfig().provider).toBe('gmail');
+  });
+
   it('acepta proveedor futuro (ses) en producción a nivel de configuración', () => {
     vi.stubEnv('VITEST', '');
     vi.stubEnv('NODE_ENV', 'production');
@@ -56,6 +78,14 @@ describe('loadEmailConfig', () => {
     vi.stubEnv('EMAIL_FROM', 'noreply@konti.test');
     const config = loadEmailConfig();
     expect(config.provider).toBe('ses');
+  });
+
+  it('acepta brevo como proveedor planificado en configuración', () => {
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('EMAIL_PROVIDER', 'brevo');
+    vi.stubEnv('EMAIL_FROM', 'noreply@konti.test');
+    expect(loadEmailConfig().provider).toBe('brevo');
   });
 
   it('rechaza proveedor desconocido', () => {

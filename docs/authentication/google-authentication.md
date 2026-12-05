@@ -29,6 +29,8 @@ GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
 
 Google Cloud Console: OAuth client tipo Web, orígenes `http://localhost:4200`, sin redirect URI obligatorio si solo usas ID token (GIS One Tap / botón).
 
+**No confundir con correo:** el envío transaccional de plataforma usa `GMAIL_*` (cliente OAuth dedicado + refresh token). Ver [`../architecture/EMAIL_NOTIFICATIONS.md`](../architecture/EMAIL_NOTIFICATIONS.md).
+
 ## Endpoints relacionados
 
 | Método | Ruta | Auth |
