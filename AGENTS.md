@@ -72,6 +72,8 @@ Shared: `tenant`, `authorization`, `database`, `logging`, `errors`, `common`.
 | `admin@norte.local` | `demo123` | Lubricantes del Norte (seed) |
 | `operador@fleet.local` | `demo123` | ambos (seed) |
 
+**Portal cliente** (`/portal`, contrato 13): placa `ABC123` + documento `1234567890` (Juan Pérez / Taller KONTI seed). Incluye orden `OT-PORTAL-001` completada.
+
 Auth / Google / backlog: [`docs/authentication/`](docs/authentication/).
 
 ## Validar

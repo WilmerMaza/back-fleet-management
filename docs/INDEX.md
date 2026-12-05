@@ -21,7 +21,7 @@ Punto de entrada para agentes e ingenieros. **Leer esto primero**; no cargar tod
 
 Visión de producto / líneas de negocio (estratégico, no backlog): [`estrategia/`](./estrategia/README.md).
 
-Auditorías (consulta, no estándar operativo): [`audits/backend-architecture-global-audit.md`](./audits/backend-architecture-global-audit.md) · [`audits/architecture-rules-audit.md`](./audits/architecture-rules-audit.md) · auth [`audits/auth-hardening-fixes.md`](./audits/auth-hardening-fixes.md) · tenant FK [`audits/tenant-referential-integrity-audit.md`](./audits/tenant-referential-integrity-audit.md).
+Auditorías (consulta, no estándar operativo): [`audits/backend-architecture-global-audit.md`](./audits/backend-architecture-global-audit.md) · [`audits/architecture-rules-audit.md`](./audits/architecture-rules-audit.md) · auth [`audits/auth-hardening-fixes.md`](./audits/auth-hardening-fixes.md) · tenant FK [`audits/tenant-referential-integrity-audit.md`](./audits/tenant-referential-integrity-audit.md) · portal / hoja de vida (repo front hermano): `fleet-management/docs/audits/customer-portal/VEHICLE_LIFE_AUDIT.md`.
 
 Auth multiempresa (en curso): [`architecture/AUTHENTICATION_AUDIT.md`](./architecture/AUTHENTICATION_AUDIT.md) · [`authentication/DECISIONS.md`](./authentication/DECISIONS.md) · [`authentication/PENDING.md`](./authentication/PENDING.md) · [`authentication/google-authentication.md`](./authentication/google-authentication.md) · [`architecture/multi-tenant-authorization.md`](./architecture/multi-tenant-authorization.md) · onboarding por invitación (análisis): [`architecture/INVITATION_ONBOARDING_ANALYSIS.md`](./architecture/INVITATION_ONBOARDING_ANALYSIS.md).
 
@@ -99,7 +99,7 @@ Reglas de agentes: **`.cursor/rules/`** (canónico). `cursor/rules/` está depre
 
 ## MVP 2+ (no abrir antes de congelar MVP 1)
 
-[12-notifications](./api-contracts/12-notifications.md), [13-portal-customer](./api-contracts/13-portal-customer.md), [14-portal-fleet](./api-contracts/14-portal-fleet.md), [15-documents](./api-contracts/15-documents.md), [22-reports](./api-contracts/22-reports.md), [24-expansion](./api-contracts/24-expansion.md).
+[12-notifications](./api-contracts/12-notifications.md), [13-portal-customer](./api-contracts/13-portal-customer.md) (**HTTP**: session placa+doc + me/vehicle|services|maintenance), [14-portal-fleet](./api-contracts/14-portal-fleet.md), [15-documents](./api-contracts/15-documents.md), [22-reports](./api-contracts/22-reports.md), [24-expansion](./api-contracts/24-expansion.md).
 
 ## Comercial (propuesta)
 

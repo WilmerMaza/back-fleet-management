@@ -240,4 +240,12 @@ export const Errors = {
       'El proveedor está inactivo y no se puede usar en una recepción.',
       409,
     ),
+  portalLookupFailed: () =>
+    new AppError(
+      'PORTAL_LOOKUP_FAILED',
+      'No encontramos un vehículo con esos datos.',
+      404,
+    ),
+  portalUnauthorized: () =>
+    new AppError('PORTAL_UNAUTHORIZED', 'Sesión del portal no válida o expirada.', 401),
 };

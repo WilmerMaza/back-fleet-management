@@ -16,6 +16,7 @@ import { RolesModule } from './modules/roles/roles.module.js';
 import { ServiceCatalogModule } from './modules/service-catalog/service-catalog.module.js';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
 import { ServiceOrdersModule } from './modules/service-orders/service-orders.module.js';
+import { PortalModule } from './modules/portal/portal.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
 import { PrismaModule } from './shared/database/prisma.module.js';
@@ -53,6 +54,7 @@ import { loadJwtModuleOptions } from './shared/config/jwt.config.js';
     ServiceOrdersModule,
     MaintenanceModule,
     SuppliersModule,
+    PortalModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],

@@ -39,7 +39,7 @@ Content-Type: application/json
 | Archivo                                          | Dominio                                     |
 | ------------------------------------------------ | ------------------------------------------- |
 | [12-notifications.md](./12-notifications.md)     | Motor de notificaciones                     |
-| [13-portal-customer.md](./13-portal-customer.md) | Portal particular                           |
+| [13-portal-customer.md](./13-portal-customer.md) | Portal particular (placa + documento)       |
 | [14-portal-fleet.md](./14-portal-fleet.md)       | Portal empresa                              |
 | [15-documents.md](./15-documents.md)             | Documentos / SOAT / RTM / seguros           |
 | [22-reports.md](./22-reports.md)                 | Reportes avanzados                          |

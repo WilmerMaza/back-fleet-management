@@ -166,6 +166,7 @@ async function main() {
   await seedCustomers();
   await seedFleetsAndVehicles();
   await seedServiceTypes();
+  await seedPortalDemoOrder(admin.id);
 }
 
 async function seedPermissionsAndRoles() {
@@ -592,6 +593,160 @@ async function seedServiceTypes() {
       },
     });
   }
+}
+
+/** Orden COMPLETED + producto + log de km + schedule para QA del portal (ABC123). */
+async function seedPortalDemoOrder(createdByUserId: string) {
+  const orderId = '77777777-7777-4777-8777-000000000001';
+  const itemId = '77777777-7777-4777-8777-000000000002';
+  const usageId = '77777777-7777-4777-8777-000000000003';
+  const productId = '77777777-7777-4777-8777-000000000010';
+  const mileageLogId = '77777777-7777-4777-8777-000000000020';
+  const scheduleId = '77777777-7777-4777-8777-000000000030';
+  const serviceTypeId = '66666666-6666-4666-8666-000000000001';
+  const closedAt = new Date('2026-01-15T18:00:00.000Z');
+  const mileage = 82000;
+
+  await prisma.product.upsert({
+    where: { id: productId },
+    update: { name: 'Aceite sintético 5W-30', sku: 'ACE-5W30', unit: 'L', status: 'ACTIVE' },
+    create: {
+      id: productId,
+      businessId: DEMO_BUSINESS_ID,
+      sku: 'ACE-5W30',
+      name: 'Aceite sintético 5W-30',
+      unit: 'L',
+      stock: 40,
+      minStock: 4,
+      status: 'ACTIVE',
+    },
+  });
+
+  await prisma.serviceOrder.upsert({
+    where: { id: orderId },
+    update: {
+      status: 'COMPLETED',
+      closedAt,
+      mileage,
+      observations: 'Revisar nivel de aceite en 1.000 km. Filtro en buen estado.',
+      nextMaintenanceMileage: 92000,
+      maintenanceRule: 'WHICHEVER_FIRST',
+    },
+    create: {
+      id: orderId,
+      businessId: DEMO_BUSINESS_ID,
+      orderNumber: 'OT-PORTAL-001',
+      customerId: CUST.juan,
+      vehicleId: VEH.abc123,
+      status: 'COMPLETED',
+      openedAt: new Date('2026-01-15T15:00:00.000Z'),
+      closedAt,
+      closedByUserId: createdByUserId,
+      mileage,
+      nextMaintenanceMileage: 92000,
+      maintenanceRule: 'WHICHEVER_FIRST',
+      observations: 'Revisar nivel de aceite en 1.000 km. Filtro en buen estado.',
+      createdBy: createdByUserId,
+      operatorUserId: createdByUserId,
+    },
+  });
+
+  await prisma.serviceOrderItem.upsert({
+    where: { id: itemId },
+    update: {
+      serviceTypeCode: 'CAMBIO_ACEITE',
+      serviceTypeName: 'Cambio de aceite',
+    },
+    create: {
+      id: itemId,
+      businessId: DEMO_BUSINESS_ID,
+      serviceOrderId: orderId,
+      serviceTypeId,
+      serviceTypeCode: 'CAMBIO_ACEITE',
+      serviceTypeName: 'Cambio de aceite',
+      position: 0,
+      origin: 'INITIAL',
+      executionStatus: 'DONE',
+    },
+  });
+
+  await prisma.serviceOrderProductUsage.upsert({
+    where: { id: usageId },
+    update: {
+      productName: 'Aceite sintético 5W-30',
+      sku: 'ACE-5W30',
+      quantity: 4,
+      quantityConsumed: 4,
+      unit: 'L',
+    },
+    create: {
+      id: usageId,
+      businessId: DEMO_BUSINESS_ID,
+      serviceOrderItemId: itemId,
+      productId,
+      productName: 'Aceite sintético 5W-30',
+      sku: 'ACE-5W30',
+      quantity: 4,
+      quantityConsumed: 4,
+      unit: 'L',
+    },
+  });
+
+  await prisma.vehicleMileageLog.upsert({
+    where: { id: mileageLogId },
+    update: { mileage, recordedAt: closedAt, source: 'SERVICE_ORDER', sourceId: orderId },
+    create: {
+      id: mileageLogId,
+      businessId: DEMO_BUSINESS_ID,
+      vehicleId: VEH.abc123,
+      mileage,
+      recordedAt: closedAt,
+      source: 'SERVICE_ORDER',
+      sourceId: orderId,
+      recordedBy: createdByUserId,
+    },
+  });
+
+  await prisma.vehicle.update({
+    where: { id: VEH.abc123 },
+    data: { currentMileage: Math.max(85430, mileage) },
+  });
+
+  await prisma.maintenanceSchedule.upsert({
+    where: {
+      businessId_vehicleId_serviceTypeCode: {
+        businessId: DEMO_BUSINESS_ID,
+        vehicleId: VEH.abc123,
+        serviceTypeCode: 'CAMBIO_ACEITE',
+      },
+    },
+    update: {
+      status: 'SCHEDULED',
+      nextDueMileage: 92000,
+      everyKm: 10000,
+      everyMonths: 6,
+      lastServiceMileage: mileage,
+      lastServiceDate: closedAt,
+      sourceOrderId: orderId,
+      serviceTypeId,
+      ruleType: 'WHICHEVER_FIRST',
+    },
+    create: {
+      id: scheduleId,
+      businessId: DEMO_BUSINESS_ID,
+      vehicleId: VEH.abc123,
+      serviceTypeId,
+      serviceTypeCode: 'CAMBIO_ACEITE',
+      ruleType: 'WHICHEVER_FIRST',
+      everyKm: 10000,
+      everyMonths: 6,
+      nextDueMileage: 92000,
+      lastServiceMileage: mileage,
+      lastServiceDate: closedAt,
+      status: 'SCHEDULED',
+      sourceOrderId: orderId,
+    },
+  });
 }
 
 main()

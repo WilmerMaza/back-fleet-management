@@ -98,6 +98,22 @@ describe('AuthGuard (H-01 negocio activo único)', () => {
     );
   });
 
+  it('token typ=portal: rechazado en cabina', async () => {
+    jwt.verify.mockReturnValue({
+      typ: 'portal',
+      businessId: BUSINESS_A,
+      customerId: 'cust-1',
+      vehicleId: 'veh-1',
+      plate: 'ABC123',
+    });
+    const ctx = createContext({ authorization: 'Bearer portal-tok' });
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+      statusCode: 401,
+    });
+    expect(sessions.resolveContext).not.toHaveBeenCalled();
+  });
+
   it('token de A + solicitud a A: permitido si tiene permiso', async () => {
     jwt.verify.mockReturnValue(tokenFor(BUSINESS_A, ['ADMIN']));
     const ctx = createContext({

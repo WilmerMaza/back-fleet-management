@@ -12,6 +12,8 @@ export interface AuthRateLimitConfig {
   loginAccountWindowMs: number;
   refreshIpMax: number;
   refreshIpWindowMs: number;
+  portalIpMax: number;
+  portalIpWindowMs: number;
 }
 
 function intEnv(name: string, fallback: number): number {
@@ -36,6 +38,8 @@ export function loadAuthRateLimitConfig(): AuthRateLimitConfig {
     loginAccountWindowMs: intEnv('AUTH_LOGIN_ACCOUNT_WINDOW_MS', 900_000),
     refreshIpMax: intEnv('AUTH_REFRESH_IP_MAX', 60),
     refreshIpWindowMs: intEnv('AUTH_REFRESH_IP_WINDOW_MS', 60_000),
+    portalIpMax: intEnv('AUTH_PORTAL_IP_MAX', 20),
+    portalIpWindowMs: intEnv('AUTH_PORTAL_IP_WINDOW_MS', 60_000),
   };
 }
 

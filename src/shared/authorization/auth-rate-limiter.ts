@@ -86,6 +86,18 @@ export class AuthRateLimiter {
     );
   }
 
+  /** Consulta pública del portal (placa + documento). */
+  enforcePortalIp(ip: string): void {
+    if (!this.config.enabled) {
+      return;
+    }
+    this.consume(
+      `portal:ip:${normalizeIp(ip)}`,
+      this.config.portalIpMax,
+      this.config.portalIpWindowMs,
+    );
+  }
+
   private accountKey(ip: string, email: string): string {
     return `login:acct:${normalizeIp(ip)}:${email.trim().toLowerCase()}`;
   }

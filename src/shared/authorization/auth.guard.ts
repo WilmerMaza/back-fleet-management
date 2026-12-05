@@ -43,10 +43,15 @@ export class AuthGuard implements CanActivate {
       throw Errors.unauthorized();
     }
 
-    let payload: AccessTokenPayload;
+    let payload: AccessTokenPayload & { typ?: string };
     try {
-      payload = this.jwt.verify<AccessTokenPayload>(header.slice(7));
+      payload = this.jwt.verify<AccessTokenPayload & { typ?: string }>(header.slice(7));
     } catch {
+      throw Errors.unauthorized();
+    }
+
+    // Token del portal cliente: no abre cabina ni rutas de negocio.
+    if (payload.typ === 'portal') {
       throw Errors.unauthorized();
     }
 
