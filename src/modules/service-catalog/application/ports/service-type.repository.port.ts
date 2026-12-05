@@ -11,6 +11,8 @@ export interface ServiceTypeRecord {
   category: string | null;
   description: string | null;
   status: ServiceTypeStatus;
+  /** Precio de venta como string decimal (2 decimales) o null. */
+  salePrice: string | null;
   parameters: Record<string, unknown> | null;
   createdAt: Date;
   updatedAt: Date;
@@ -31,6 +33,7 @@ export interface CreateServiceTypeData {
   category?: string | null;
   description?: string | null;
   status?: ServiceTypeStatus;
+  salePrice?: string | null;
   parameters?: Record<string, unknown> | null;
 }
 
@@ -39,6 +42,7 @@ export interface UpdateServiceTypeData {
   category?: string | null;
   description?: string | null;
   status?: ServiceTypeStatus;
+  salePrice?: string | null;
   parameters?: Record<string, unknown> | null;
   actorId: string;
 }

@@ -1,6 +1,10 @@
+/**
+ * Actualización parcial de tipo de servicio (PATCH con presentKeys).
+ */
 import { Inject, Injectable } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
 import { SERVICE_TYPE_REPOSITORY } from '../service-catalog.tokens.js';
+import { normalizeSalePriceInput } from './create-service-type.use-case.js';
 import type {
   ServiceTypeRepositoryPort,
   ServiceTypeStatus,
@@ -14,6 +18,7 @@ export interface UpdateServiceTypeInput {
   category?: string | null;
   description?: string | null;
   status?: ServiceTypeStatus;
+  salePrice?: string | null;
   parameters?: Record<string, unknown> | null;
   presentKeys: string[];
 }
@@ -31,6 +36,7 @@ export class UpdateServiceTypeUseCase {
       category?: string | null;
       description?: string | null;
       status?: ServiceTypeStatus;
+      salePrice?: string | null;
       parameters?: Record<string, unknown> | null;
       actorId: string;
     } = { actorId: input.actorId };
@@ -54,6 +60,9 @@ export class UpdateServiceTypeUseCase {
     }
     if (input.presentKeys.includes('status') && input.status) {
       patch.status = input.status;
+    }
+    if (input.presentKeys.includes('salePrice')) {
+      patch.salePrice = normalizeSalePriceInput(input.salePrice);
     }
     if (input.presentKeys.includes('parameters')) {
       patch.parameters = input.parameters ?? null;

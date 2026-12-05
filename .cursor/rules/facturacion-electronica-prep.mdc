@@ -27,5 +27,5 @@ Complementa README comercial, `06-decisiones-tecnicas` y `10-ventas-directas`. *
 
 - Antes de migrar o cambiar contrato: verificar si el campo ya existe; documentar en doc 11.
 - Decisiones FE-01…FE-07 pendientes hasta validación tributaria.
-- `ServiceType` sin `salePrice` hasta desbloquear DT-04 servicio.
+- `ServiceType.salePrice` desbloqueado (DT-04): opcional; front `price` ↔ API `salePrice`; sin IVA inventado.
 - Secretos del PT: nunca plaintext en `businesses`.

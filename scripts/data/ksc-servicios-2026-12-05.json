@@ -1,0 +1,83 @@
+[
+  {
+    "type": "Servicio",
+    "name": "CAMBIO DE CORREA",
+    "unit": "unidad",
+    "price": 30000,
+    "tax": "",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "COMISION VENTA SOAT",
+    "unit": "unidad",
+    "price": 30000,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "RECARGA Y MTO DE EXTINTOR PQS 5L",
+    "unit": "unidad",
+    "price": 0,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "RECARGA DE EXTINTORES",
+    "unit": "unidad",
+    "price": 25000,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "ENGRASE",
+    "unit": "unidad",
+    "price": 0,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "GRAFITADO",
+    "unit": "unidad",
+    "price": 30000,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "LAVADO DE VEHICULO",
+    "unit": "unidad",
+    "price": 70000,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "M-O CAMBIO DE ACEITE",
+    "unit": "unidad",
+    "price": 30000,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  },
+  {
+    "type": "Servicio",
+    "name": "ENGRASE",
+    "unit": "unidad",
+    "price": 30000,
+    "tax": "IVA 19%",
+    "stock": 0,
+    "status": "Active"
+  }
+]

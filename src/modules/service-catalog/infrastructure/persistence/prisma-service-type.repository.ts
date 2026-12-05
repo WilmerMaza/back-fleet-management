@@ -1,7 +1,11 @@
+/**
+ * Adaptador Prisma del catálogo de tipos de servicio.
+ */
 import { Injectable } from '@nestjs/common';
 import { EntityStatus, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { Errors } from '../../../../shared/common/app-error.js';
+import { formatMoney, qty } from '../../../../shared/common/decimal.js';
 import { PrismaService } from '../../../../shared/database/prisma.service.js';
 import type {
   CreateServiceTypeData,
@@ -52,6 +56,7 @@ export class PrismaServiceTypeRepository implements ServiceTypeRepositoryPort {
           category: data.category ?? null,
           description: data.description ?? null,
           status: data.status ?? EntityStatus.ACTIVE,
+          salePrice: toDecimalMoney(data.salePrice),
           parameters: toJson(data.parameters),
           createdBy: data.actorId,
           updatedBy: data.actorId,
@@ -82,12 +87,23 @@ export class PrismaServiceTypeRepository implements ServiceTypeRepositoryPort {
         ...(data.category !== undefined ? { category: data.category } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
+        ...(data.salePrice !== undefined ? { salePrice: toDecimalMoney(data.salePrice) } : {}),
         ...(data.parameters !== undefined ? { parameters: toJson(data.parameters) } : {}),
         updatedBy: data.actorId,
       },
     });
     return toRecord(row);
   }
+}
+
+function toDecimalMoney(value: string | null | undefined): Prisma.Decimal | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value == null || value === '') {
+    return null;
+  }
+  return new Prisma.Decimal(qty(value).toFixed(2));
 }
 
 function toJson(
@@ -110,6 +126,7 @@ function toRecord(row: {
   category: string | null;
   description: string | null;
   status: EntityStatus;
+  salePrice: Prisma.Decimal | null;
   parameters: Prisma.JsonValue;
   createdAt: Date;
   updatedAt: Date;
@@ -124,6 +141,7 @@ function toRecord(row: {
     category: row.category,
     description: row.description,
     status: row.status,
+    salePrice: formatMoney(row.salePrice == null ? null : qty(row.salePrice)),
     parameters: asParameters(row.parameters),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

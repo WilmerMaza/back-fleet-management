@@ -1,5 +1,9 @@
+/**
+ * Alta de tipo de servicio del catálogo del taller.
+ */
 import { Inject, Injectable } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
+import { assertMoney, qty } from '../../../shared/common/decimal.js';
 import {
   isValidServiceTypeCode,
   normalizeServiceTypeCode,
@@ -18,6 +22,7 @@ export interface CreateServiceTypeInput {
   category?: string;
   description?: string;
   status?: ServiceTypeStatus;
+  salePrice?: string | null;
   parameters?: Record<string, unknown>;
 }
 
@@ -34,6 +39,7 @@ export class CreateServiceTypeUseCase {
     if (!isValidServiceTypeCode(code) || !name) {
       throw Errors.serviceTypeInvalid('Código y nombre son obligatorios.');
     }
+    const salePrice = normalizeSalePriceInput(input.salePrice);
     return this.repo.create({
       businessId: input.businessId,
       actorId: input.actorId,
@@ -42,7 +48,15 @@ export class CreateServiceTypeUseCase {
       category: input.category?.trim() || null,
       description: input.description?.trim() || null,
       status: input.status ?? 'ACTIVE',
+      salePrice,
       parameters: input.parameters ?? null,
     });
   }
+}
+
+export function normalizeSalePriceInput(value: string | null | undefined): string | null {
+  if (value == null || value === '') {
+    return null;
+  }
+  return assertMoney(qty(value)).toFixed(2);
 }

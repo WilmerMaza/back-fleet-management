@@ -1,3 +1,6 @@
+/**
+ * Presenter HTTP del tipo de servicio.
+ */
 import type { ServiceTypeRecord } from '../application/ports/service-type.repository.port.js';
 
 export function presentServiceType(row: ServiceTypeRecord) {
@@ -9,6 +12,7 @@ export function presentServiceType(row: ServiceTypeRecord) {
     category: row.category ?? undefined,
     description: row.description ?? undefined,
     status: row.status,
+    salePrice: row.salePrice,
     parameters: row.parameters ?? undefined,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

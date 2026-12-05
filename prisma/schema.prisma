@@ -670,6 +670,9 @@ model ServiceType {
   category    String?      @db.VarChar(80)
   description String?
   status      EntityStatus @default(ACTIVE)
+  /// Precio de venta vigente (mano de obra). Opcional; DT-04 desbloqueado.
+  /// Distinto de IVA / costo. Snapshot futuro en línea de cobro, no reescribe historial.
+  salePrice   Decimal?     @map("sale_price") @db.Decimal(14, 2)
   /// Parámetros tipados por código (p. ej. defaultEveryKm); no requieren migración.
   parameters  Json?
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)

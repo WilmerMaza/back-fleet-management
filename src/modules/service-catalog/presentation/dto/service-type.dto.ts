@@ -1,13 +1,19 @@
+/**
+ * DTOs HTTP del catálogo de tipos de servicio (contrato 05).
+ */
 import { EntityStatus } from '@prisma/client';
 import {
   IsEnum,
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
   ValidateIf,
 } from 'class-validator';
+
+const MONEY = /^\d+(\.\d{1,2})?$/;
 
 export class CreateServiceTypeDto {
   @IsString()
@@ -34,6 +40,11 @@ export class CreateServiceTypeDto {
   status?: EntityStatus;
 
   @IsOptional()
+  @ValidateIf((_, value) => value != null && value !== '')
+  @Matches(MONEY)
+  salePrice?: string | null;
+
+  @IsOptional()
   @IsObject()
   parameters?: Record<string, unknown>;
 }
@@ -58,6 +69,11 @@ export class UpdateServiceTypeDto {
   @IsOptional()
   @IsEnum(EntityStatus)
   status?: EntityStatus;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value != null && value !== '')
+  @Matches(MONEY)
+  salePrice?: string | null;
 
   @IsOptional()
   @ValidateIf((_, value) => value != null)

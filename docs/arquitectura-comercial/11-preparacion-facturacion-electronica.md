@@ -123,7 +123,7 @@ Campos nuevos: opcionales, no rompen CRUD ni validaciones actuales. La UI de cap
 | Necesidad | Hoy | Acción |
 | --- | --- | --- |
 | Código, nombre, descripción, estado | sí (`service_types`) | OK |
-| Precio de venta | no | **Bloqueado** (DT-04): confirmar si se cobra mano de obra |
+| Precio de venta | sí (`salePrice?`) | **Desbloqueado** (DT-04, 2026-12-05): mano de obra cobrable |
 | Unidad | no | Pendiente si se factura por unidad distinta de “servicio” |
 | Tratamiento tributario | no | Pendiente (igual que producto) |
 
@@ -183,7 +183,7 @@ No reutilizar `VehicleDocument` (SOAT/RTM) como factura.
 | Precio de venta en ficha producto (lote 1) | form + listado + edit route; `price`↔`salePrice` | DT-04 producto |
 | UX inventario (lote 2) | Pestañas Productos/Movimientos; KPIs; consulta | Sin entradas/FE |
 
-**No implementado a propósito:** precios de `ServiceType`, códigos IVA, tablas de resolución, integración PT, motor de emisión. Categoría libre del front no tiene columna API (solo `description` / futuro `categoryId`).
+**No implementado a propósito:** códigos IVA, tablas de resolución, integración PT, motor de emisión. Categoría libre del front no tiene columna API (solo `description` / futuro `categoryId`). Precio de `ServiceType` **sí** (`salePrice`, DT-04).
 
 ---
 
@@ -191,7 +191,7 @@ No reutilizar `VehicleDocument` (SOAT/RTM) como factura.
 
 1. ~~Exponer/editar `salePrice` de producto en UI~~ **Hecho (lote 1).**
 2. ~~Diseñar Sale vs CommercialDocument, ER y contrato~~ **Hecho (lote 5A):** [12-lote-5a-modelo-comercial.md](./12-lote-5a-modelo-comercial.md), [ADR-001](./ADR-001-sale-vs-commercial-document.md), [19-commercial-documents](../api-contracts/19-commercial-documents.md).
-3. Decidir DT-04 (precio de servicio) → si sí, columna `sale_price` en `service_types`.
+3. ~~Decidir DT-04 (precio de servicio)~~ **Hecho:** `service_types.sale_price` + UI catálogo.
 4. Perfil fiscal del negocio (`BusinessCommercialProfile` persistido).
 5. UI cliente: DV + municipio/departamento.
 6. **Lote 5B:** persistir Sale + CommercialDocument (migraciones + HTTP + mock); preparar desde Sale/orden.
@@ -207,7 +207,7 @@ No reutilizar `VehicleDocument` (SOAT/RTM) como factura.
 | FE-01 | Catálogo de unidades DIAN vs texto libre | Mapping externo |
 | FE-02 | Código / clasificación tributaria por producto y servicio | Norma y tarifa |
 | FE-03 | Responsabilidades fiscales del adquirente y del emisor | Régimen del taller |
-| FE-04 | ¿Se factura mano de obra? (DT-04) | Producto |
+| FE-04 | ¿Se factura mano de obra? (DT-04) | **Sí** — `ServiceType.salePrice`; falta snapshot en documento |
 | FE-05 | Anulación / nota crédito vs reversa de stock (DT-08) | Operación |
 | FE-06 | Numeración y resoluciones por establecimiento | Legal |
 | FE-07 | Consumidor final vs cliente registrado en taller | Ya parcialmente en `Sale` |

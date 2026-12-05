@@ -41,13 +41,13 @@ No se introduce cola ni outbox en la primera entrega. Un estado `billingPreparat
 
 El mock no puede ofrecer esta atomicidad. Puede dejar de mutar a medias (compensar o validar todo antes de escribir). Eso es una mejora de demo, no una transacción.
 
-## DT-04 — Precio: catálogo de producto ya; precio de servicio en espera
+## DT-04 — Precio: producto y servicio en catálogo
 
-`Product.price` se vuelve el precio de venta vigente. La línea (uso de producto, línea de venta, línea de documento) **copia** ese valor al volverse cobrable. Cambiar el catálogo después no reescribe la línea.
+`Product.price` / API `salePrice` es el precio de venta vigente del repuesto. La línea (uso de producto, línea de venta, línea de documento) **copia** ese valor al volverse cobrable. Cambiar el catálogo después no reescribe la línea.
 
 Cambiar el precio en la línea exige `catalog.price.write` y un audit `PRICE_OVERRIDDEN`.
 
-`ServiceType` no tiene precio. Las decisiones hablan de “el catálogo” y también de cobrar servicios. **Bloqueado:** confirmar si el trabajo se cobra con un precio en `ServiceType` o si el cobro del taller es solo repuestos hasta nuevo aviso. No se añade el campo antes de esa confirmación.
+`ServiceType.salePrice` (front `price`) es el precio de venta vigente de **mano de obra**. **Desbloqueado (2026-12-05):** el taller cobra trabajo. El campo es opcional; no inventa IVA. El snapshot en ítem de orden / documento comercial queda para el lote de cobro.
 
 No hay moneda ni impuesto en el producto ni en la orden. No se asume COP ni IVA en esos contratos. La venta directa posterior guarda `currencyCode` y deja el impuesto en cero mientras no exista tarifa; ver [10-ventas-directas.md](./10-ventas-directas.md).
 
