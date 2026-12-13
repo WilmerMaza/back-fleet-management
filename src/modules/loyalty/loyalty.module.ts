@@ -18,16 +18,19 @@ import { UpdateLoyaltyProgramUseCase } from './application/update-program.use-ca
 import { UpsertLoyaltyPassDesignUseCase } from './application/upsert-pass-design.use-case.js';
 import { VoidLoyaltyVisitUseCase } from './application/void-visit.use-case.js';
 import { GetAddToWalletQrUseCase } from './application/get-add-to-wallet-qr.use-case.js';
+import { GetCardRegistrationQrUseCase } from './application/get-card-registration-qr.use-case.js';
+import { GetPublicLoyaltyCardUseCase } from './application/get-public-card.use-case.js';
 import { IssueWalletPassUseCase } from './application/issue-wallet-pass.use-case.js';
 import { PrismaLoyaltyRepository } from './infrastructure/persistence/prisma-loyalty.repository.js';
 import { PrismaLoyaltyUnitOfWork } from './infrastructure/persistence/prisma-unit-of-work.js';
 import { LoyaltyController } from './presentation/loyalty.controller.js';
+import { LoyaltyPublicController } from './presentation/loyalty-public.controller.js';
 import { LoyaltyWalletController } from './presentation/loyalty-wallet.controller.js';
 import { LOYALTY_REPOSITORY, LOYALTY_UNIT_OF_WORK } from './loyalty.tokens.js';
 
 @Module({
   imports: [AuditModule],
-  controllers: [LoyaltyController, LoyaltyWalletController],
+  controllers: [LoyaltyController, LoyaltyWalletController, LoyaltyPublicController],
   providers: [
     { provide: LOYALTY_REPOSITORY, useClass: PrismaLoyaltyRepository },
     { provide: LOYALTY_UNIT_OF_WORK, useClass: PrismaLoyaltyUnitOfWork },
@@ -47,6 +50,8 @@ import { LOYALTY_REPOSITORY, LOYALTY_UNIT_OF_WORK } from './loyalty.tokens.js';
     RedeemLoyaltyRewardUseCase,
     IssueWalletPassUseCase,
     GetAddToWalletQrUseCase,
+    GetCardRegistrationQrUseCase,
+    GetPublicLoyaltyCardUseCase,
   ],
   exports: [LOYALTY_REPOSITORY],
 })

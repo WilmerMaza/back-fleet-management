@@ -57,13 +57,19 @@ Base: `/businesses/{businessId}/loyalty`
 
 - `POST /rewards/{rewardId}/redeem` — `{ "notes"?: string }`
 
-### Wallet (cabina)
+### Wallet / QR de registro (cabina)
 
-- `POST /cards/{cardId}/wallet/apple` — emite/actualiza pase Apple; respuesta incluye `installUrl`
-- `POST /cards/{cardId}/wallet/google` — emite LoyaltyObject + `installUrl` (save link)
-- `GET /wallet-passes/{passId}/add-to-wallet-qr?format=png|svg` — QR in-house del `installUrl`
+- `GET /cards/{cardId}/registration` — `{ installUrl, expiresAt }` link firmado a `/portal/loyalty/card`
+- `GET /cards/{cardId}/registration-qr?format=png|svg` — QR in-house (imagen) del mismo link
+- `POST /cards/{cardId}/wallet/apple` — emite/actualiza pase Apple; respuesta incluye `installUrl` (requiere credenciales)
+- `POST /cards/{cardId}/wallet/google` — emite LoyaltyObject + `installUrl` (requiere credenciales)
+- `GET /wallet-passes/{passId}/add-to-wallet-qr?format=png|svg` — QR in-house del `installUrl` Wallet
 - `POST /wallet-passes/{passId}/sync` — reintento manual de sync
 - `GET /wallet-passes/{passId}` — estado de sync
+
+### Público (sin JWT cabina)
+
+- `GET /public/loyalty/card?b=&c=&e=&s=` — ficha digital vía firma del QR de registro
 
 ## PassKit web service (Apple)
 

@@ -1,5 +1,5 @@
 /**
- * Endpoints cabina de Wallet / QR Add-to-Wallet (no PassKit web service).
+ * Endpoints cabina de Wallet / QR de registro de tarjeta (no PassKit web service).
  */
 import {
   Controller,
@@ -21,6 +21,7 @@ import type { RequestContext } from '../../../shared/tenant/request-context.js';
 import { Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { GetAddToWalletQrUseCase } from '../application/get-add-to-wallet-qr.use-case.js';
+import { GetCardRegistrationQrUseCase } from '../application/get-card-registration-qr.use-case.js';
 import { IssueWalletPassUseCase } from '../application/issue-wallet-pass.use-case.js';
 
 @Controller('businesses/:businessId/loyalty')
@@ -29,8 +30,49 @@ export class LoyaltyWalletController {
   constructor(
     private readonly issuePass: IssueWalletPassUseCase,
     private readonly getQr: GetAddToWalletQrUseCase,
+    private readonly getRegistrationQr: GetCardRegistrationQrUseCase,
     private readonly prisma: PrismaService,
   ) {}
+
+  /** Link firmado de ficha digital (misma URL que codifica el QR). */
+  @Get('cards/:cardId/registration')
+  @RequirePermission(Permission.LoyaltyRead)
+  async registrationLink(
+    @Param('businessId') businessId: string,
+    @Param('cardId') cardId: string,
+  ) {
+    const { installUrl, exp } = await this.getRegistrationQr.execute({
+      businessId,
+      cardId,
+      format: 'png',
+    });
+    return {
+      installUrl,
+      expiresAt: new Date(exp * 1000).toISOString(),
+    };
+  }
+
+  /** QR para que el cliente registre/abra su ficha digital (sin Apple/Google aún). */
+  @Get('cards/:cardId/registration-qr')
+  @RequirePermission(Permission.LoyaltyRead)
+  async registrationQr(
+    @Param('businessId') businessId: string,
+    @Param('cardId') cardId: string,
+    @Query('format') format: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const fmt = format === 'svg' ? 'svg' : 'png';
+    const { image } = await this.getRegistrationQr.execute({
+      businessId,
+      cardId,
+      format: fmt,
+    });
+    res.setHeader('Content-Type', image.contentType);
+    if (typeof image.body === 'string') {
+      return image.body;
+    }
+    return new StreamableFile(image.body);
+  }
 
   @Post('cards/:cardId/wallet/apple')
   @RequirePermission(Permission.LoyaltyWrite)
