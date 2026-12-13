@@ -29,31 +29,36 @@ export class GetPublicLoyaltyCardUseCase {
     const card = await this.prisma.loyaltyCard.findFirst({
       where: { businessId: input.businessId, id: input.cardId },
       include: {
-        program: {
-          select: {
-            name: true,
-            visitsRequired: true,
-            rewardTitle: true,
-            rewardDescription: true,
-            status: true,
+        business: { select: { name: true } },
+        enrollment: {
+          include: {
+            program: {
+              select: {
+                name: true,
+                visitsRequired: true,
+                rewardTitle: true,
+                rewardDescription: true,
+                status: true,
+              },
+            },
           },
         },
-        business: { select: { name: true } },
       },
     });
     if (!card) {
       throw Errors.loyaltyCardNotFound();
     }
 
-    const visitsRequired = card.program.visitsRequired;
+    const program = card.enrollment.program;
+    const visitsRequired = program.visitsRequired;
     const visitsNeeded = Math.max(0, visitsRequired - card.visitsInCycle);
 
     return {
       businessName: card.business.name,
-      programName: card.program.name,
-      programStatus: card.program.status,
-      rewardTitle: card.program.rewardTitle,
-      rewardDescription: card.program.rewardDescription,
+      programName: program.name,
+      programStatus: program.status,
+      rewardTitle: program.rewardTitle,
+      rewardDescription: program.rewardDescription,
       status: card.status,
       currentCycle: card.currentCycle,
       visitsInCycle: card.visitsInCycle,
