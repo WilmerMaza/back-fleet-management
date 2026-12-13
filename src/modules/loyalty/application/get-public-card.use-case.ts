@@ -36,9 +36,12 @@ export class GetPublicLoyaltyCardUseCase {
               select: {
                 name: true,
                 visitsRequired: true,
-                rewardTitle: true,
-                rewardDescription: true,
                 status: true,
+                rewardDefinitions: {
+                  select: { title: true, description: true },
+                  orderBy: { createdAt: 'asc' },
+                  take: 1,
+                },
               },
             },
           },
@@ -50,6 +53,7 @@ export class GetPublicLoyaltyCardUseCase {
     }
 
     const program = card.enrollment.program;
+    const reward = program.rewardDefinitions[0] ?? null;
     const visitsRequired = program.visitsRequired;
     const visitsNeeded = Math.max(0, visitsRequired - card.visitsInCycle);
 
@@ -57,8 +61,8 @@ export class GetPublicLoyaltyCardUseCase {
       businessName: card.business.name,
       programName: program.name,
       programStatus: program.status,
-      rewardTitle: program.rewardTitle,
-      rewardDescription: program.rewardDescription,
+      rewardTitle: reward?.title ?? null,
+      rewardDescription: reward?.description ?? null,
       status: card.status,
       currentCycle: card.currentCycle,
       visitsInCycle: card.visitsInCycle,
