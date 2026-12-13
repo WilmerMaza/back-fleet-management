@@ -12,11 +12,12 @@
 8. Docs `LOYALTY_*` base
 9. Tests: unit dominio/QR + integración HTTP `test/loyalty.int.spec.ts` (8/8)
 
-## Pendiente
+## Pendiente (deuda fina)
 
-1. Adapter Apple PassKit (`.pkpass`, web services, APNs) + sync post-commit
-2. Adapter Google Wallet (LoyaltyClass/Object, JWT) + sync post-commit
-3. UI Angular
+1. APNs HTTP/2 completo
+2. Outbox / reintentos automáticos
+3. Logos reales en `.pkpass`
+4. Selector dual Apple+Google en cabina
 
 ## Decisiones vigentes
 

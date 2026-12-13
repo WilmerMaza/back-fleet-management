@@ -23,6 +23,11 @@ import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { GetAddToWalletQrUseCase } from '../application/get-add-to-wallet-qr.use-case.js';
 import { GetCardRegistrationQrUseCase } from '../application/get-card-registration-qr.use-case.js';
 import { IssueWalletPassUseCase } from '../application/issue-wallet-pass.use-case.js';
+import { SyncWalletPassUseCase } from '../application/sync-wallet-pass.use-case.js';
+import {
+  isAppleWalletConfigured,
+  isGoogleWalletConfigured,
+} from '../infrastructure/wallet/wallet-env.js';
 
 @Controller('businesses/:businessId/loyalty')
 @UseGuards(AuthGuard)
@@ -31,8 +36,19 @@ export class LoyaltyWalletController {
     private readonly issuePass: IssueWalletPassUseCase,
     private readonly getQr: GetAddToWalletQrUseCase,
     private readonly getRegistrationQr: GetCardRegistrationQrUseCase,
+    private readonly syncPassUc: SyncWalletPassUseCase,
     private readonly prisma: PrismaService,
   ) {}
+
+  /** Qué proveedores Wallet están configurados en este entorno. */
+  @Get('wallet/status')
+  @RequirePermission(Permission.LoyaltyRead)
+  walletStatus() {
+    return {
+      apple: isAppleWalletConfigured(),
+      google: isGoogleWalletConfigured(),
+    };
+  }
 
   /** Link firmado de ficha digital (misma URL que codifica el QR). */
   @Get('cards/:cardId/registration')
@@ -159,13 +175,6 @@ export class LoyaltyWalletController {
     @Param('businessId') businessId: string,
     @Param('passId') passId: string,
   ) {
-    const pass = await this.prisma.walletPass.findFirst({
-      where: { businessId, id: passId },
-    });
-    if (!pass) {
-      throw Errors.loyaltyWalletPassNotFound();
-    }
-    // Sync real vía adapters en etapa Wallet; sin credenciales → 503.
-    throw Errors.loyaltyWalletNotConfigured();
+    return this.syncPassUc.execute({ businessId, passId });
   }
 }

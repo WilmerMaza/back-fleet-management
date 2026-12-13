@@ -57,24 +57,22 @@ Base: `/businesses/{businessId}/loyalty`
 
 - `POST /rewards/{rewardId}/redeem` — `{ "notes"?: string }`
 
-### Wallet / QR de registro (cabina)
+### Wallet / Add-to-Wallet (cabina)
 
-- `GET /cards/{cardId}/registration` — `{ installUrl, expiresAt }` link firmado a `/portal/loyalty/card`
-- `GET /cards/{cardId}/registration-qr?format=png|svg` — QR in-house (imagen) del mismo link
-- `POST /cards/{cardId}/wallet/apple` — emite/actualiza pase Apple; respuesta incluye `installUrl` (requiere credenciales)
-- `POST /cards/{cardId}/wallet/google` — emite LoyaltyObject + `installUrl` (requiere credenciales)
+- `GET /wallet/status` — `{ apple: boolean, google: boolean }`
+- `POST /cards/{cardId}/wallet/apple` — emite/actualiza pase; `{ id, installUrl, ... }` (503 sin credenciales)
+- `POST /cards/{cardId}/wallet/google` — LoyaltyClass/Object + JWT save link
 - `GET /wallet-passes/{passId}/add-to-wallet-qr?format=png|svg` — QR in-house del `installUrl` Wallet
 - `POST /wallet-passes/{passId}/sync` — reintento manual de sync
 - `GET /wallet-passes/{passId}` — estado de sync
 
-### Público (sin JWT cabina)
-
-- `GET /public/loyalty/card?b=&c=&e=&s=` — ficha digital vía firma del QR de registro
+Legacy ficha web (no Add-to-Wallet): `GET /cards/{cardId}/registration` · `registration-qr` · `GET /public/loyalty/card?b=&c=&e=&s=`
 
 ## PassKit web service (Apple)
 
-Rutas oficiales (auth = `Authorization: ApplePass <authenticationToken>`, no JWT cabina). Prefijo documentado en implementación (p. ej. `/api/v1/wallet/apple/v1/...`).
+Auth = `Authorization: ApplePass <authenticationToken>` (no JWT cabina). Prefijo `/api/v1/wallet/apple/v1/...`.
 
+- `GET /api/v1/wallet/apple/download/:serialNumber?t=` — descarga `.pkpass` (QR)
 - Device registration / unregister
 - Get serial numbers updated since
 - Get latest pass
