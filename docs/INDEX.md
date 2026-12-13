@@ -38,6 +38,7 @@ Correo transaccional: [`architecture/EMAIL_INFRASTRUCTURE_AUDIT.md`](./architect
 | Flotas | [04-fleets](./api-contracts/04-fleets.md) | `fleets/` | Listo |
 | Productos / inventario | [09-inventory](./api-contracts/09-inventory.md), [PRODUCTS_INVENTORY_SPEC](./PRODUCTS_INVENTORY_SPEC.md) | `products/`, `inventory/` | Listo |
 | Proveedores | [25-suppliers](./api-contracts/25-suppliers.md) | `suppliers/` | Listo (greenfield) |
+| Fidelización | [26-loyalty](./api-contracts/26-loyalty.md) · [LOYALTY_AUDIT](./architecture/LOYALTY_AUDIT.md) | `loyalty/` | En implementación (greenfield) |
 | Auditoría | [07-audit](./api-contracts/07-audit.md) | `audit/` | Writer listo |
 | Catálogo servicios | [05-service-catalog](./api-contracts/05-service-catalog.md) | `service-catalog/` | Listo (greenfield) |
 | Órdenes + complete | [06-service-orders](./api-contracts/06-service-orders.md) · diseño [architecture/service-orders-module-design.md](./architecture/service-orders-module-design.md) | — | Pendiente (diseño listo; sin código) |

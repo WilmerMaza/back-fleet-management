@@ -248,4 +248,58 @@ export const Errors = {
     ),
   portalUnauthorized: () =>
     new AppError('PORTAL_UNAUTHORIZED', 'Sesión del portal no válida o expirada.', 401),
+  loyaltyProgramNotFound: () =>
+    new AppError('LOYALTY_PROGRAM_NOT_FOUND', 'Programa de fidelización no encontrado.', 404),
+  loyaltyCardNotFound: () =>
+    new AppError('LOYALTY_CARD_NOT_FOUND', 'Tarjeta de fidelización no encontrada.', 404),
+  loyaltyVisitNotFound: () =>
+    new AppError('LOYALTY_VISIT_NOT_FOUND', 'Visita de fidelización no encontrada.', 404),
+  loyaltyRewardNotFound: () =>
+    new AppError('LOYALTY_REWARD_NOT_FOUND', 'Recompensa de fidelización no encontrada.', 404),
+  loyaltyEnrollmentExists: () =>
+    new AppError(
+      'LOYALTY_ENROLLMENT_EXISTS',
+      'El cliente ya está afiliado a este programa.',
+      409,
+    ),
+  loyaltyCustomerNotFound: () =>
+    new AppError(
+      'LOYALTY_CUSTOMER_NOT_FOUND',
+      'Cliente no encontrado en este negocio.',
+      404,
+    ),
+  loyaltyProgramNotActive: () =>
+    new AppError(
+      'LOYALTY_PROGRAM_NOT_ACTIVE',
+      'El programa no está activo para esta operación.',
+      409,
+    ),
+  loyaltyInvalid: (message = 'Datos de fidelización inválidos.') =>
+    new AppError('LOYALTY_INVALID', message, 400),
+  loyaltyVisitIdempotencyConflict: () =>
+    new AppError(
+      'LOYALTY_VISIT_IDEMPOTENCY_CONFLICT',
+      'La clave de idempotencia ya se usó con datos distintos.',
+      409,
+    ),
+  loyaltyVisitAlreadyVoided: () =>
+    new AppError('LOYALTY_VISIT_ALREADY_VOIDED', 'La visita ya está anulada.', 409),
+  loyaltyRewardNotAvailable: () =>
+    new AppError('LOYALTY_REWARD_NOT_AVAILABLE', 'La recompensa no está disponible.', 409),
+  loyaltyRewardAlreadyRedeemed: () =>
+    new AppError(
+      'LOYALTY_REWARD_ALREADY_REDEEMED',
+      'La recompensa ya fue redimida; la operación no puede continuar en silencio.',
+      409,
+    ),
+  loyaltyWalletPassNotFound: () =>
+    new AppError('LOYALTY_WALLET_PASS_NOT_FOUND', 'Pase de Wallet no encontrado.', 404),
+  loyaltyWalletNotConfigured: () =>
+    new AppError(
+      'LOYALTY_WALLET_NOT_CONFIGURED',
+      'Las credenciales de Wallet no están configuradas en este entorno.',
+      503,
+    ),
+  loyaltyWalletSyncFailed: (message = 'Falló la sincronización con Wallet.') =>
+    new AppError('LOYALTY_WALLET_SYNC_FAILED', message, 502),
 };

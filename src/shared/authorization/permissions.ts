@@ -8,6 +8,10 @@ export const Permission = {
   InventoryBrandsWrite: 'inventory.brands.write',
   SuppliersRead: 'suppliers.read',
   SuppliersWrite: 'suppliers.write',
+  LoyaltyRead: 'loyalty.read',
+  LoyaltyWrite: 'loyalty.write',
+  LoyaltyRedeem: 'loyalty.redeem',
+  LoyaltyVoidVisit: 'loyalty.void_visit',
   CustomersRead: 'customers.read',
   CustomersWrite: 'customers.write',
   VehiclesRead: 'vehicles.read',
@@ -41,6 +45,7 @@ const OPERATIONS_READ = [
   Permission.ServiceCatalogRead,
   Permission.OrdersRead,
   Permission.MaintenanceRead,
+  Permission.LoyaltyRead,
 ] as const;
 
 const OPERATIONS_WRITE = [
@@ -49,6 +54,9 @@ const OPERATIONS_WRITE = [
   Permission.FleetsWrite,
   Permission.ServiceCatalogWrite,
   Permission.OrdersWrite,
+  Permission.LoyaltyWrite,
+  Permission.LoyaltyRedeem,
+  Permission.LoyaltyVoidVisit,
 ] as const;
 
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {

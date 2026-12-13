@@ -18,6 +18,7 @@ import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
 import { ServiceOrdersModule } from './modules/service-orders/service-orders.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
+import { LoyaltyModule } from './modules/loyalty/loyalty.module.js';
 import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
 import { PrismaModule } from './shared/database/prisma.module.js';
 import { HttpExceptionFilter } from './shared/errors/http-exception.filter.js';
@@ -54,6 +55,7 @@ import { loadJwtModuleOptions } from './shared/config/jwt.config.js';
     ServiceOrdersModule,
     MaintenanceModule,
     SuppliersModule,
+    LoyaltyModule,
     PortalModule,
   ],
   controllers: [HealthController],

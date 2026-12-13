@@ -96,6 +96,47 @@ enum MaintenanceScheduleStatus {
   CANCELLED
 }
 
+enum LoyaltyProgramStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum LoyaltyEnrollmentStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum LoyaltyCardStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum LoyaltyVisitStatus {
+  ACTIVE
+  VOIDED
+}
+
+enum LoyaltyRewardStatus {
+  AVAILABLE
+  REDEEMED
+  EXPIRED
+  CANCELLED
+}
+
+enum WalletProvider {
+  APPLE
+  GOOGLE
+}
+
+enum WalletPassSyncStatus {
+  PENDING
+  SYNCED
+  FAILED
+}
+
 model Business {
   id        String         @id @default(uuid()) @db.Uuid
   name      String
@@ -129,6 +170,16 @@ model Business {
   serviceOrderProductUsages ServiceOrderProductUsage[]
   maintenanceSchedules MaintenanceSchedule[]
   auditLogs     AuditLog[]
+  loyaltyPrograms              LoyaltyProgram[]
+  loyaltyProgramPassDesigns    LoyaltyProgramPassDesign[]
+  loyaltyRewardDefinitions     LoyaltyRewardDefinition[]
+  loyaltyEnrollments           LoyaltyEnrollment[]
+  loyaltyCards                 LoyaltyCard[]
+  loyaltyVisits                LoyaltyVisit[]
+  loyaltyRewards               LoyaltyReward[]
+  walletPasses                 WalletPass[]
+  walletDevices                WalletDevice[]
+  walletRegistrations          WalletRegistration[]
 
   @@unique([taxId])
   @@map("businesses")
@@ -512,6 +563,7 @@ model Customer {
   vehicles      Vehicle[]
   fleets        Fleet[]
   serviceOrders ServiceOrder[]
+  loyaltyEnrollments LoyaltyEnrollment[]
 
   /// H-07 Fase 1: soporte para FK compuestas (business_id, id)
   @@unique([businessId, id])
@@ -822,4 +874,233 @@ model AuditLog {
 
   @@index([businessId, createdAt(sort: Desc)])
   @@map("audit_logs")
+}
+
+/// Programa de fidelización por visitas (varios ACTIVE por tenant permitidos).
+model LoyaltyProgram {
+  id             String               @id @default(uuid()) @db.Uuid
+  businessId     String               @map("business_id") @db.Uuid
+  name           String               @db.VarChar(120)
+  description    String?              @db.VarChar(500)
+  visitsRequired Int                  @map("visits_required")
+  status         LoyaltyProgramStatus @default(DRAFT)
+  repeatable     Boolean              @default(true)
+  startsAt       DateTime?            @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime?            @map("ends_at") @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy      String?              @map("created_by") @db.Uuid
+  updatedBy      String?              @map("updated_by") @db.Uuid
+
+  business           Business                   @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  passDesign         LoyaltyProgramPassDesign?
+  rewardDefinitions  LoyaltyRewardDefinition[]
+  enrollments        LoyaltyEnrollment[]
+
+  @@unique([businessId, id])
+  @@index([businessId, status])
+  @@map("loyalty_programs")
+}
+
+model LoyaltyProgramPassDesign {
+  id                         String   @id @default(uuid()) @db.Uuid
+  businessId                 String   @map("business_id") @db.Uuid
+  programId                  String   @map("program_id") @db.Uuid
+  backgroundColor            String   @default("#0F5B5B") @map("background_color") @db.VarChar(9)
+  foregroundColor            String   @default("#FFFFFF") @map("foreground_color") @db.VarChar(9)
+  labelColor                 String   @default("#19C3B1") @map("label_color") @db.VarChar(9)
+  logoUrl                    String?  @map("logo_url") @db.VarChar(500)
+  stripUrl                   String?  @map("strip_url") @db.VarChar(500)
+  headerText                 String?  @map("header_text") @db.VarChar(60)
+  secondaryText              String?  @map("secondary_text") @db.VarChar(120)
+  organizationName           String?  @map("organization_name") @db.VarChar(60)
+  rewardDescriptionTemplate  String?  @map("reward_description_template") @db.VarChar(180)
+  createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  program  LoyaltyProgram @relation(fields: [businessId, programId], references: [businessId, id], onDelete: Restrict)
+
+  @@unique([businessId, id])
+  @@unique([businessId, programId])
+  @@map("loyalty_program_pass_designs")
+}
+
+model LoyaltyRewardDefinition {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  programId   String   @map("program_id") @db.Uuid
+  title       String   @db.VarChar(180)
+  description String?  @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  program  LoyaltyProgram @relation(fields: [businessId, programId], references: [businessId, id], onDelete: Restrict)
+  rewards  LoyaltyReward[]
+
+  @@unique([businessId, id])
+  @@index([businessId, programId])
+  @@map("loyalty_reward_definitions")
+}
+
+model LoyaltyEnrollment {
+  id              String                   @id @default(uuid()) @db.Uuid
+  businessId      String                   @map("business_id") @db.Uuid
+  programId       String                   @map("program_id") @db.Uuid
+  customerId      String                   @map("customer_id") @db.Uuid
+  status          LoyaltyEnrollmentStatus  @default(ACTIVE)
+  enrolledAt      DateTime                 @default(now()) @map("enrolled_at") @db.Timestamptz(6)
+  enrolledByUserId String                  @map("enrolled_by_user_id") @db.Uuid
+  source          String?                  @db.VarChar(40)
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  program  LoyaltyProgram @relation(fields: [businessId, programId], references: [businessId, id], onDelete: Restrict)
+  customer Customer       @relation(fields: [businessId, customerId], references: [businessId, id], onDelete: Restrict)
+  card     LoyaltyCard?
+
+  @@unique([businessId, id])
+  @@unique([businessId, programId, customerId])
+  @@index([businessId, customerId])
+  @@map("loyalty_enrollments")
+}
+
+model LoyaltyCard {
+  id             String            @id @default(uuid()) @db.Uuid
+  businessId     String            @map("business_id") @db.Uuid
+  enrollmentId   String            @map("enrollment_id") @db.Uuid
+  programId      String            @map("program_id") @db.Uuid
+  customerId     String            @map("customer_id") @db.Uuid
+  status         LoyaltyCardStatus @default(ACTIVE)
+  currentCycle   Int               @default(1) @map("current_cycle")
+  visitsInCycle  Int               @default(0) @map("visits_in_cycle")
+  totalVisits    Int               @default(0) @map("total_visits")
+  lastVisitAt    DateTime?         @map("last_visit_at") @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business   Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  enrollment LoyaltyEnrollment @relation(fields: [businessId, enrollmentId], references: [businessId, id], onDelete: Restrict)
+  visits     LoyaltyVisit[]
+  rewards    LoyaltyReward[]
+  walletPasses WalletPass[]
+
+  @@unique([businessId, id])
+  @@unique([businessId, enrollmentId])
+  @@index([businessId, programId])
+  @@index([businessId, customerId])
+  @@map("loyalty_cards")
+}
+
+model LoyaltyVisit {
+  id               String             @id @default(uuid()) @db.Uuid
+  businessId       String             @map("business_id") @db.Uuid
+  cardId           String             @map("card_id") @db.Uuid
+  cycle            Int
+  visitNumber      Int                @map("visit_number")
+  status           LoyaltyVisitStatus @default(ACTIVE)
+  occurredAt       DateTime           @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  recordedByUserId String             @map("recorded_by_user_id") @db.Uuid
+  source           String?            @db.VarChar(40)
+  idempotencyKey   String             @map("idempotency_key") @db.VarChar(120)
+  voidedAt         DateTime?          @map("voided_at") @db.Timestamptz(6)
+  voidedByUserId   String?            @map("voided_by_user_id") @db.Uuid
+  voidReason       String?            @map("void_reason") @db.VarChar(500)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  card     LoyaltyCard @relation(fields: [businessId, cardId], references: [businessId, id], onDelete: Restrict)
+
+  @@unique([businessId, id])
+  @@unique([businessId, idempotencyKey])
+  @@unique([businessId, cardId, cycle, visitNumber])
+  @@index([businessId, cardId, status])
+  @@map("loyalty_visits")
+}
+
+model LoyaltyReward {
+  id                   String              @id @default(uuid()) @db.Uuid
+  businessId           String              @map("business_id") @db.Uuid
+  cardId               String              @map("card_id") @db.Uuid
+  rewardDefinitionId   String              @map("reward_definition_id") @db.Uuid
+  cycle                Int
+  status               LoyaltyRewardStatus @default(AVAILABLE)
+  issuedAt             DateTime            @default(now()) @map("issued_at") @db.Timestamptz(6)
+  redeemedAt           DateTime?           @map("redeemed_at") @db.Timestamptz(6)
+  redeemedByUserId     String?             @map("redeemed_by_user_id") @db.Uuid
+  redeemNotes          String?             @map("redeem_notes") @db.VarChar(500)
+  expiresAt            DateTime?           @map("expires_at") @db.Timestamptz(6)
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business         Business                @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  card             LoyaltyCard             @relation(fields: [businessId, cardId], references: [businessId, id], onDelete: Restrict)
+  rewardDefinition LoyaltyRewardDefinition @relation(fields: [businessId, rewardDefinitionId], references: [businessId, id], onDelete: Restrict)
+
+  @@unique([businessId, id])
+  @@unique([businessId, cardId, cycle])
+  @@index([businessId, cardId, status])
+  @@map("loyalty_rewards")
+}
+
+model WalletPass {
+  id                    String               @id @default(uuid()) @db.Uuid
+  businessId            String               @map("business_id") @db.Uuid
+  cardId                String               @map("card_id") @db.Uuid
+  provider              WalletProvider
+  serialNumber          String               @map("serial_number") @db.VarChar(120)
+  authenticationTokenHash String             @map("authentication_token_hash") @db.VarChar(128)
+  externalObjectId      String?              @map("external_object_id") @db.VarChar(180)
+  installUrl            String?              @map("install_url") @db.VarChar(1000)
+  syncStatus            WalletPassSyncStatus @default(PENDING) @map("sync_status")
+  syncError             String?              @map("sync_error") @db.VarChar(500)
+  passVersion           Int                  @default(1) @map("pass_version")
+  lastSyncedAt          DateTime?            @map("last_synced_at") @db.Timestamptz(6)
+  revokedAt             DateTime?            @map("revoked_at") @db.Timestamptz(6)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business      Business             @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  card          LoyaltyCard          @relation(fields: [businessId, cardId], references: [businessId, id], onDelete: Restrict)
+  registrations WalletRegistration[]
+
+  @@unique([businessId, id])
+  @@unique([businessId, provider, serialNumber])
+  @@index([businessId, cardId])
+  @@map("wallet_passes")
+}
+
+model WalletDevice {
+  id                   String   @id @default(uuid()) @db.Uuid
+  businessId           String   @map("business_id") @db.Uuid
+  deviceLibraryIdentifier String @map("device_library_identifier") @db.VarChar(180)
+  pushTokenEncrypted   String   @map("push_token_encrypted") @db.VarChar(500)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business      Business             @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  registrations WalletRegistration[]
+
+  @@unique([businessId, id])
+  @@unique([businessId, deviceLibraryIdentifier])
+  @@map("wallet_devices")
+}
+
+model WalletRegistration {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  passId     String   @map("pass_id") @db.Uuid
+  deviceId   String   @map("device_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  pass     WalletPass   @relation(fields: [businessId, passId], references: [businessId, id], onDelete: Restrict)
+  device   WalletDevice @relation(fields: [businessId, deviceId], references: [businessId, id], onDelete: Restrict)
+
+  @@unique([businessId, id])
+  @@unique([businessId, passId, deviceId])
+  @@map("wallet_registrations")
 }
