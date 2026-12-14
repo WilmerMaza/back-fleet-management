@@ -33,6 +33,24 @@ Sin Apple **y** sin Google → `LOYALTY_WALLET_NOT_CONFIGURED` (503). La UI de c
 3. Cabina: `GET .../wallet-passes/{passId}/add-to-wallet-qr` → PNG
 4. Cliente escanea → Google Save link o descarga `.pkpass` Apple
 
+## Mapeo Google → UI Wallet (tarjeta de sellos)
+
+Google Loyalty no tiene grid nativo de sellos. Se simulan en el Object:
+
+| Campo Google | Origen KONTI | UI típica |
+| --- | --- | --- |
+| `LoyaltyClass.programName` | `passDesign.headerText` o nombre del programa | Título del pase |
+| `LoyaltyClass.issuerName` | `passDesign.organizationName` o Business | Emisor |
+| `LoyaltyClass.hexBackgroundColor` | `passDesign.backgroundColor` (default `#0F5B5B`) | Color de tarjeta |
+| `LoyaltyClass.programLogo` | `passDesign.logoUrl` HTTPS o símbolo KONTI | Logo |
+| `LoyaltyClass.accountNameLabel` / `accountIdLabel` | fijos `Cliente` / `Tarjeta` | Etiquetas |
+| `LoyaltyObject.loyaltyPoints` | label `Sellos`, balance `N/M` | Contador principal |
+| `LoyaltyObject.secondaryLoyaltyPoints` | label `Premio`, título o `Faltan N` | Contador secundario |
+| `LoyaltyObject.textModulesData[stamps]` | `buildStampRow` (`● ● ○ ○…`) | Fila de sellos |
+| `LoyaltyObject.barcode` | QR con `cardId` | Código en detalle |
+
+Tras cada visita, `SyncWalletPassUseCase` hace upsert del Object → al reabrir Wallet se ven los sellos actualizados. Si el pase ya estaba guardado antes de este mapeo, re-emitir (`POST .../wallet/google`) o registrar una visita / sync manual.
+
 ## Endpoints Apple (sin JWT cabina)
 
 - `GET /api/v1/wallet/apple/download/:serialNumber?t=<authToken>`

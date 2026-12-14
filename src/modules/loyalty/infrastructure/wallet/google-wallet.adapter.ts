@@ -1,5 +1,8 @@
 /**
  * Adapter Google Wallet: LoyaltyClass / LoyaltyObject + JWT Save to Wallet.
+ *
+ * El pase se modela como tarjeta de fidelidad con sellos (unicode) porque
+ * Google Loyalty no tiene grid nativo de stamps.
  */
 import { Injectable } from '@nestjs/common';
 import { createSign, randomUUID } from 'node:crypto';
@@ -16,6 +19,7 @@ import type {
   WalletPassSyncPort,
   WalletPassSyncTarget,
 } from '../../application/ports/wallet-pass-sync.port.js';
+import { buildStampRow } from './loyalty-stamp-row.js';
 import {
   googleWalletIssuerId,
   googleWalletLoyaltyClassSuffix,
@@ -64,6 +68,7 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       this.objectId(googleWalletIssuerId(), snapshot.cardId);
     const classId = this.classId(googleWalletIssuerId(), snapshot.programId);
     const client = await this.client();
+    await this.ensureClass(client, classId, snapshot);
     await this.upsertObject(client, objectId, classId, snapshot);
   }
 
@@ -102,23 +107,44 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
     return 'https://fleet-management-phi-ten.vercel.app/brand/konti-symbol-128.png';
   }
 
+  private programDisplayName(snapshot: WalletCardSnapshot): string {
+    const header = snapshot.design?.headerText?.trim();
+    return header || snapshot.programName;
+  }
+
   private async ensureClass(
     client: walletobjects_v1.Walletobjects,
     classId: string,
     snapshot: WalletCardSnapshot,
   ): Promise<void> {
+    const secondary = snapshot.design?.secondaryText?.trim();
     const body: walletobjects_v1.Schema$LoyaltyClass = {
       id: classId,
-      issuerName: snapshot.design?.organizationName || snapshot.businessName,
+      issuerName:
+        snapshot.design?.organizationName?.trim() || snapshot.businessName,
       reviewStatus: 'UNDER_REVIEW',
-      programName: snapshot.programName,
+      programName: this.programDisplayName(snapshot),
+      accountNameLabel: 'Cliente',
+      accountIdLabel: 'Tarjeta',
       programLogo: {
         sourceUri: { uri: this.programLogoUri(snapshot) },
         contentDescription: {
-          defaultValue: { language: 'es-ES', value: snapshot.programName },
+          defaultValue: {
+            language: 'es-ES',
+            value: this.programDisplayName(snapshot),
+          },
         },
       },
       hexBackgroundColor: snapshot.design?.backgroundColor || '#0F5B5B',
+      textModulesData: secondary
+        ? [
+            {
+              id: 'program_secondary',
+              header: 'Detalle',
+              body: secondary,
+            },
+          ]
+        : undefined,
     };
 
     try {
@@ -148,27 +174,46 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
     classId: string,
     snapshot: WalletCardSnapshot,
   ): Promise<void> {
+    const stamps = buildStampRow(snapshot.visitsInCycle, snapshot.visitsRequired);
+    const rewardBalance =
+      snapshot.rewardTitle?.trim() ||
+      (snapshot.visitsNeeded === 0
+        ? 'Listo'
+        : `Faltan ${snapshot.visitsNeeded}`);
+
     const body: walletobjects_v1.Schema$LoyaltyObject = {
       id: objectId,
       classId,
       state: 'ACTIVE',
-      accountId: snapshot.cardId,
-      accountName: snapshot.customerLabel,
+      accountId: snapshot.cardId.replace(/-/g, '').slice(0, 20),
+      accountName: snapshot.customerLabel.slice(0, 20),
+      barcode: {
+        type: 'QR_CODE',
+        value: snapshot.cardId,
+        alternateText: snapshot.cardId.slice(0, 8).toUpperCase(),
+      },
       loyaltyPoints: {
-        label: 'Visitas',
-        balance: { string: `${snapshot.visitsInCycle}/${snapshot.visitsRequired}` },
+        label: 'Sellos',
+        balance: {
+          string: `${snapshot.visitsInCycle}/${snapshot.visitsRequired}`,
+        },
       },
       secondaryLoyaltyPoints: {
-        label: 'Ciclo',
-        balance: { string: String(snapshot.currentCycle) },
+        label: 'Premio',
+        balance: { string: rewardBalance.slice(0, 20) },
       },
       textModulesData: [
         {
-          header: 'Progreso',
-          body: `Faltan ${snapshot.visitsNeeded} visita(s) para la recompensa${
-            snapshot.rewardTitle ? `: ${snapshot.rewardTitle}` : ''
-          }.`,
+          id: 'stamps',
+          header: 'Sellos',
+          body: `${stamps.row}\n${stamps.caption}`,
+        },
+        {
           id: 'progress',
+          header: 'Recompensa',
+          body: snapshot.rewardTitle
+            ? `${snapshot.rewardTitle}. ${stamps.caption}`
+            : stamps.caption,
         },
       ],
     };
