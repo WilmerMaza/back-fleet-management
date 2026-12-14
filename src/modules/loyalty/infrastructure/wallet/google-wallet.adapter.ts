@@ -92,6 +92,16 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
     });
   }
 
+  /**
+   * Google exige `programLogo` HTTPS público al crear LoyaltyClass.
+   * Fallback: símbolo KONTI del front de producción.
+   */
+  private programLogoUri(snapshot: WalletCardSnapshot): string {
+    const fromDesign = snapshot.design?.logoUrl?.trim();
+    if (fromDesign?.startsWith('https://')) return fromDesign;
+    return 'https://fleet-management-phi-ten.vercel.app/brand/konti-symbol-128.png';
+  }
+
   private async ensureClass(
     client: walletobjects_v1.Walletobjects,
     classId: string,
@@ -102,14 +112,12 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       issuerName: snapshot.design?.organizationName || snapshot.businessName,
       reviewStatus: 'UNDER_REVIEW',
       programName: snapshot.programName,
-      programLogo: snapshot.design?.logoUrl
-        ? {
-            sourceUri: { uri: snapshot.design.logoUrl },
-            contentDescription: {
-              defaultValue: { language: 'es-ES', value: snapshot.programName },
-            },
-          }
-        : undefined,
+      programLogo: {
+        sourceUri: { uri: this.programLogoUri(snapshot) },
+        contentDescription: {
+          defaultValue: { language: 'es-ES', value: snapshot.programName },
+        },
+      },
       hexBackgroundColor: snapshot.design?.backgroundColor || '#0F5B5B',
     };
 
