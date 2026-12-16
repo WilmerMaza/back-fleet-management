@@ -203,15 +203,12 @@ function compactSvg(plan: Extract<StampHeroPlan, { kind: 'compact' }>, theme: St
 /** SVG completo del hero. Sin datos personales ni códigos. */
 export function buildStampHeroSvg(plan: StampHeroPlan, theme: StampTheme): string {
   const graphic = plan.kind === 'circles' ? circlesSvg(plan, theme) : compactSvg(plan, theme);
-  const caption =
-    plan.kind === 'circles'
-      ? `<text x="${STAMP_HERO_WIDTH / 2}" y="560" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="700" fill="${theme.captionColor}">${plan.filled} / ${plan.required}</text>`
-      : '';
+  // Sin texto en la fila de círculos: en el runtime de Vercel no hay fuente
+  // y los dígitos salen como cajas. El contador ya vive en loyaltyPoints.
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${STAMP_HERO_WIDTH}" height="${STAMP_HERO_HEIGHT}" viewBox="0 0 ${STAMP_HERO_WIDTH} ${STAMP_HERO_HEIGHT}">` +
     `<rect width="${STAMP_HERO_WIDTH}" height="${STAMP_HERO_HEIGHT}" fill="${theme.backgroundColor}"/>` +
     graphic +
-    caption +
     `</svg>`
   );
 }

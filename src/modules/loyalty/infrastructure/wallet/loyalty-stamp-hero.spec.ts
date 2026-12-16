@@ -100,7 +100,6 @@ describe('resolveStampTheme', () => {
     expect(theme.filledColor).toBe('#19C3B1');
     // Blanco sobre turquesa no alcanza contraste; el check pasa a tinta.
     expect(theme.checkColor).toBe('#0F172A');
-    // El contador va sobre el fondo oscuro, así que sigue en blanco.
     expect(theme.captionColor).toBe('#FFFFFF');
   });
 
@@ -121,6 +120,7 @@ describe('buildStampHeroSvg', () => {
     expect(svg).toContain(`width="${STAMP_HERO_WIDTH}"`);
     expect(svg).toContain(`height="${STAMP_HERO_HEIGHT}"`);
     expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
+    expect(svg).not.toContain('<text');
   });
 
   it('genera un PNG del tamaño esperado y peso razonable', async () => {
