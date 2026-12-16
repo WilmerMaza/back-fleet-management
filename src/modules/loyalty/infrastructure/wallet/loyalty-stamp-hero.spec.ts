@@ -115,6 +115,22 @@ describe('resolveStampTheme', () => {
 });
 
 describe('buildStampHeroSvg', () => {
+  it('dibuja gotas de aceite cuando el icono es oil_drop', () => {
+    const svg = buildStampHeroSvg(
+      planStampHero(2, 5),
+      resolveStampTheme({
+        backgroundColor: '#0F1115',
+        filledColor: '#F5CE68',
+        checkColor: '#0F1115',
+      }),
+      'oil_drop',
+    );
+    expect(countState(svg, 'filled')).toBe(2);
+    expect(countState(svg, 'empty')).toBe(3);
+    expect(svg).toContain('#F5CE68');
+    expect(svg).not.toContain('<circle');
+  });
+
   it('declara el lienzo oficial del hero', () => {
     const svg = svgFor(1, 5);
     expect(svg).toContain(`width="${STAMP_HERO_WIDTH}"`);

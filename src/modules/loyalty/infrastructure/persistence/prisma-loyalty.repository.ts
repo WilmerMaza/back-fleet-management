@@ -852,6 +852,7 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
       backgroundColor: string;
       foregroundColor: string;
       labelColor: string;
+      stampIcon: string;
       logoUrl: string | null;
       stripUrl: string | null;
       headerText: string | null;
@@ -867,6 +868,7 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
       backgroundColor: row.backgroundColor,
       foregroundColor: row.foregroundColor,
       labelColor: row.labelColor,
+      stampIcon: row.stampIcon,
       logoUrl: row.logoUrl,
       stripUrl: row.stripUrl,
       headerText: row.headerText,

@@ -190,11 +190,6 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       state: 'ACTIVE',
       accountId: snapshot.cardId.replace(/-/g, '').slice(0, 20),
       accountName: snapshot.customerLabel.slice(0, 20),
-      barcode: {
-        type: 'QR_CODE',
-        value: snapshot.cardId,
-        alternateText: snapshot.cardId.slice(0, 8).toUpperCase(),
-      },
       heroImage: {
         sourceUri: { uri: heroUri },
         contentDescription: {
@@ -230,14 +225,26 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       ],
     };
 
+    // El tipo del cliente no admite barcode null; la API sí lo borra si va en el updateMask.
+    const withoutBarcode = {
+      ...body,
+      barcode: null,
+    } as unknown as walletobjects_v1.Schema$LoyaltyObject;
+
     try {
       await client.loyaltyobject.get({ resourceId: objectId });
-      await client.loyaltyobject.patch({ resourceId: objectId, requestBody: body });
+      await client.loyaltyobject.patch({
+        resourceId: objectId,
+        // El cliente tipado no declara updateMask; la API lo usa como query para borrar el QR.
+        updateMask:
+          'state,accountId,accountName,heroImage,loyaltyPoints,secondaryLoyaltyPoints,textModulesData,barcode',
+        requestBody: withoutBarcode,
+      } as walletobjects_v1.Params$Resource$Loyaltyobject$Patch);
     } catch (err: unknown) {
       const status = (err as { code?: number; response?: { status?: number } })?.code
         ?? (err as { response?: { status?: number } })?.response?.status;
       if (status === 404) {
-        await client.loyaltyobject.insert({ requestBody: body });
+        await client.loyaltyobject.insert({ requestBody: withoutBarcode });
         return;
       }
       this.logger.error(

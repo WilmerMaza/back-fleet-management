@@ -20,6 +20,7 @@ export interface WalletCardSnapshot {
     backgroundColor: string;
     foregroundColor: string;
     labelColor: string;
+    stampIcon: string;
     logoUrl: string | null;
     headerText: string | null;
     secondaryText: string | null;

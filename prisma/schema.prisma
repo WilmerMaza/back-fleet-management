@@ -909,6 +909,8 @@ model LoyaltyProgramPassDesign {
   backgroundColor            String   @default("#0F5B5B") @map("background_color") @db.VarChar(9)
   foregroundColor            String   @default("#FFFFFF") @map("foreground_color") @db.VarChar(9)
   labelColor                 String   @default("#19C3B1") @map("label_color") @db.VarChar(9)
+  /** Icono del sello en el hero: `check` o `oil_drop`. */
+  stampIcon                  String   @default("check") @map("stamp_icon") @db.VarChar(20)
   logoUrl                    String?  @map("logo_url") @db.VarChar(500)
   stripUrl                   String?  @map("strip_url") @db.VarChar(500)
   headerText                 String?  @map("header_text") @db.VarChar(60)

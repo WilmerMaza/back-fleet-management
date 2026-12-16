@@ -39,6 +39,7 @@ export class RenderLoyaltyStampHeroUseCase {
       checkColor: snapshot.design?.foregroundColor,
     });
     const plan = planStampHero(snapshot.visitsInCycle, snapshot.visitsRequired);
-    return renderStampHeroPng(buildStampHeroSvg(plan, theme));
+    const icon = snapshot.design?.stampIcon === 'oil_drop' ? 'oil_drop' : 'check';
+    return renderStampHeroPng(buildStampHeroSvg(plan, theme, icon));
   }
 }

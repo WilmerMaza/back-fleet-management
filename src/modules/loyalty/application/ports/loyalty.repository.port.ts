@@ -28,6 +28,7 @@ export type LoyaltyPassDesignRecord = {
   backgroundColor: string;
   foregroundColor: string;
   labelColor: string;
+  stampIcon: string;
   logoUrl: string | null;
   stripUrl: string | null;
   headerText: string | null;

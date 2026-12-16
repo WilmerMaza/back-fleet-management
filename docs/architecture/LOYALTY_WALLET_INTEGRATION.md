@@ -47,7 +47,7 @@ Google Loyalty no tiene grid nativo de sellos. Se simulan en el Object:
 | `LoyaltyObject.loyaltyPoints` | label `Sellos`, balance `N/M` | Contador principal |
 | `LoyaltyObject.secondaryLoyaltyPoints` | label `Premio`, título o `Faltan N` | Contador secundario |
 | `LoyaltyObject.textModulesData[stamps]` | `buildStampRow` (`● ● ○ ○…`) | Fila de sellos |
-| `LoyaltyObject.barcode` | QR con `cardId` | Código en detalle |
+| `LoyaltyObject.barcode` | `null` en cada sync | Sin QR. El alta a Wallet sigue siendo el QR de cabina |
 
 Tras cada visita, `SyncWalletPassUseCase` hace upsert del Object → al reabrir Wallet se ven los sellos actualizados. Si el pase ya estaba guardado antes de este mapeo, re-emitir (`POST .../wallet/google`) o registrar una visita / sync manual.
 
@@ -57,7 +57,7 @@ Google no pinta círculos. El backend genera un PNG 1032×812 (`loyalty-stamp-he
 
 `GET /api/v1/public/loyalty/stamp-hero/{cardId}?v={hash}`
 
-Esa URL va en `LoyaltyObject.heroImage`. El objeto pisa cualquier hero de la clase. La imagen sale debajo de los puntos, al abrir el pase, no en la lista compacta. 1–10 visitas: un círculo por visita. Más de 10: barra y contador. Colores: `passDesign.backgroundColor`, `labelColor` (sello) y `foregroundColor` (check). El query `v` cambia con el progreso para evitar la caché de Wallet.
+Esa URL va en `LoyaltyObject.heroImage`. El objeto pisa cualquier hero de la clase. La imagen sale debajo de los puntos, al abrir el pase, no en la lista compacta. 1–10 visitas: un sello por visita. Más de 10: barra y contador. El icono sale de `passDesign.stampIcon` (`check` o `oil_drop`). Colores: `passDesign.backgroundColor`, `labelColor` (sello) y `foregroundColor` (check). El query `v` cambia con el progreso, el color o el icono para evitar la caché de Wallet. Guardar el diseño refresca los pases activos del programa.
 
 ## Endpoints Apple (sin JWT cabina)
 

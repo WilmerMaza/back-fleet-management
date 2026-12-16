@@ -18,6 +18,7 @@ export function stampHeroVersion(
     design?.backgroundColor ?? '',
     design?.labelColor ?? '',
     design?.foregroundColor ?? '',
+    design?.stampIcon ?? '',
   ].join('|');
   return createHash('sha256').update(raw).digest('hex').slice(0, 12);
 }

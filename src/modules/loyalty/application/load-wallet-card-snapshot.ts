@@ -61,6 +61,7 @@ export async function loadWalletCardSnapshot(
         backgroundColor: program.passDesign.backgroundColor,
         foregroundColor: program.passDesign.foregroundColor,
         labelColor: program.passDesign.labelColor,
+        stampIcon: program.passDesign.stampIcon,
         logoUrl: program.passDesign.logoUrl,
         headerText: program.passDesign.headerText,
         secondaryText: program.passDesign.secondaryText,

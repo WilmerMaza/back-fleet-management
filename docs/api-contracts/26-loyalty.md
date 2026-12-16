@@ -98,8 +98,9 @@ Auth = `Authorization: ApplePass <authenticationToken>` (no JWT cabina). Prefijo
 | Campo | Tipo | Notas |
 | --- | --- | --- |
 | `backgroundColor` | string hex | p. ej. `#0F5B5B` |
-| `foregroundColor` | string hex | |
-| `labelColor` | string hex | |
+| `foregroundColor` | string hex | check o contraste |
+| `labelColor` | string hex | color del sello |
+| `stampIcon` | `check` \| `oil_drop` | default `check`. Plantilla lubricantes: `oil_drop` |
 | `logoUrl` | string? URL | MVP hasta attachments |
 | `stripUrl` | string? URL | Apple strip |
 | `headerText` | string? ≤60 | |

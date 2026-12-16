@@ -36,6 +36,7 @@ export function presentPassDesign(row: LoyaltyPassDesignRecord) {
     backgroundColor: row.backgroundColor,
     foregroundColor: row.foregroundColor,
     labelColor: row.labelColor,
+    stampIcon: row.stampIcon,
     logoUrl: row.logoUrl,
     stripUrl: row.stripUrl,
     headerText: row.headerText,

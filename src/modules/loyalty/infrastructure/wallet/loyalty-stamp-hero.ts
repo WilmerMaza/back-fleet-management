@@ -158,7 +158,24 @@ function checkPath(radius: number): string {
   return `<path d="M ${-radius * 0.38} ${radius * 0.02} L ${-radius * 0.08} ${radius * 0.32} L ${radius * 0.42} ${-radius * 0.28}" fill="none" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-function circlesSvg(plan: Extract<StampHeroPlan, { kind: 'circles' }>, theme: StampTheme): string {
+export type StampIcon = 'check' | 'oil_drop';
+
+function oilDropPath(radius: number): string {
+  const r = radius;
+  return (
+    `M 0 ${-r * 0.95} ` +
+    `C ${r * 0.62} ${-r * 0.42} ${r * 0.82} ${r * 0.02} ${r * 0.82} ${r * 0.28} ` +
+    `C ${r * 0.82} ${r * 0.72} ${r * 0.46} ${r} 0 ${r} ` +
+    `C ${-r * 0.46} ${r} ${-r * 0.82} ${r * 0.72} ${-r * 0.82} ${r * 0.28} ` +
+    `C ${-r * 0.82} ${r * 0.02} ${-r * 0.62} ${-r * 0.42} 0 ${-r * 0.95} Z`
+  );
+}
+
+function circlesSvg(
+  plan: Extract<StampHeroPlan, { kind: 'circles' }>,
+  theme: StampTheme,
+  icon: StampIcon,
+): string {
   const gap = Math.round(plan.radius * 0.42);
   const diameter = plan.radius * 2;
   const rowWidth = plan.required * diameter + (plan.required - 1) * gap;
@@ -168,6 +185,15 @@ function circlesSvg(plan: Extract<StampHeroPlan, { kind: 'circles' }>, theme: St
   for (let i = 0; i < plan.required; i += 1) {
     const cx = startX + i * (diameter + gap);
     const filled = i < plan.filled;
+    if (icon === 'oil_drop') {
+      const drop = oilDropPath(plan.radius);
+      parts.push(
+        filled
+          ? `<g data-state="filled" transform="translate(${cx} ${cy})"><path d="${drop}" fill="${theme.filledColor}"/></g>`
+          : `<g data-state="empty" transform="translate(${cx} ${cy})"><path d="${drop}" fill="none" stroke="${theme.emptyColor}" stroke-width="8"/></g>`,
+      );
+      continue;
+    }
     if (filled) {
       parts.push(
         `<g data-state="filled" transform="translate(${cx} ${cy})" fill="${theme.filledColor}" stroke="${theme.checkColor}">` +
@@ -201,8 +227,12 @@ function compactSvg(plan: Extract<StampHeroPlan, { kind: 'compact' }>, theme: St
 }
 
 /** SVG completo del hero. Sin datos personales ni códigos. */
-export function buildStampHeroSvg(plan: StampHeroPlan, theme: StampTheme): string {
-  const graphic = plan.kind === 'circles' ? circlesSvg(plan, theme) : compactSvg(plan, theme);
+export function buildStampHeroSvg(
+  plan: StampHeroPlan,
+  theme: StampTheme,
+  icon: StampIcon = 'check',
+): string {
+  const graphic = plan.kind === 'circles' ? circlesSvg(plan, theme, icon) : compactSvg(plan, theme);
   // Sin texto en la fila de círculos: en el runtime de Vercel no hay fuente
   // y los dígitos salen como cajas. El contador ya vive en loyaltyPoints.
   return (

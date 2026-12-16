@@ -127,6 +127,10 @@ export class PassDesignDto {
   labelColor!: string;
 
   @IsOptional()
+  @IsIn(['check', 'oil_drop'])
+  stampIcon?: 'check' | 'oil_drop';
+
+  @IsOptional()
   @IsString()
   @MaxLength(500)
   logoUrl?: string | null;
