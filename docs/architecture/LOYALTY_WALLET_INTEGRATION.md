@@ -51,6 +51,14 @@ Google Loyalty no tiene grid nativo de sellos. Se simulan en el Object:
 
 Tras cada visita, `SyncWalletPassUseCase` hace upsert del Object → al reabrir Wallet se ven los sellos actualizados. Si el pase ya estaba guardado antes de este mapeo, re-emitir (`POST .../wallet/google`) o registrar una visita / sync manual.
 
+## Hero de sellos (prueba visual)
+
+Google no pinta círculos. El backend genera un PNG 1032×812 (`loyalty-stamp-hero.ts` + Sharp) y lo publica en:
+
+`GET /api/v1/public/loyalty/stamp-hero/{cardId}?v={hash}`
+
+Esa URL va en `LoyaltyObject.heroImage`. El objeto pisa cualquier hero de la clase. La imagen sale debajo de los puntos, al abrir el pase, no en la lista compacta. 1–10 visitas: un círculo por visita. Más de 10: barra y contador. Colores: `passDesign.backgroundColor`, `labelColor` (sello) y `foregroundColor` (check). El query `v` cambia con el progreso para evitar la caché de Wallet.
+
 ## Endpoints Apple (sin JWT cabina)
 
 - `GET /api/v1/wallet/apple/download/:serialNumber?t=<authToken>`

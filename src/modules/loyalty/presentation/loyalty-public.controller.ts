@@ -3,13 +3,29 @@
  *
  * Sin JWT de cabina: validación por firma HMAC del link.
  */
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Header, Param, Query, StreamableFile } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
 import { GetPublicLoyaltyCardUseCase } from '../application/get-public-card.use-case.js';
+import { RenderLoyaltyStampHeroUseCase } from '../application/render-loyalty-stamp-hero.use-case.js';
 
 @Controller('public/loyalty')
 export class LoyaltyPublicController {
-  constructor(private readonly getPublicCard: GetPublicLoyaltyCardUseCase) {}
+  constructor(
+    private readonly getPublicCard: GetPublicLoyaltyCardUseCase,
+    private readonly renderStampHero: RenderLoyaltyStampHeroUseCase,
+  ) {}
+
+  /**
+   * PNG de sellos que Google Wallet descarga como heroImage.
+   * Sin JWT: la URL solo viaja dentro del pase de esa tarjeta.
+   */
+  @Get('stamp-hero/:cardId')
+  @Header('Content-Type', 'image/png')
+  @Header('Cache-Control', 'public, max-age=300')
+  async stampHero(@Param('cardId') cardId: string): Promise<StreamableFile> {
+    const png = await this.renderStampHero.execute(cardId);
+    return new StreamableFile(png, { type: 'image/png' });
+  }
 
   @Get('card')
   async card(

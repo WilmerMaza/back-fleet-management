@@ -20,6 +20,7 @@ import { VoidLoyaltyVisitUseCase } from './application/void-visit.use-case.js';
 import { GetAddToWalletQrUseCase } from './application/get-add-to-wallet-qr.use-case.js';
 import { GetCardRegistrationQrUseCase } from './application/get-card-registration-qr.use-case.js';
 import { GetPublicLoyaltyCardUseCase } from './application/get-public-card.use-case.js';
+import { RenderLoyaltyStampHeroUseCase } from './application/render-loyalty-stamp-hero.use-case.js';
 import { IssueWalletPassUseCase } from './application/issue-wallet-pass.use-case.js';
 import { SyncWalletPassUseCase } from './application/sync-wallet-pass.use-case.js';
 import { PrismaLoyaltyRepository } from './infrastructure/persistence/prisma-loyalty.repository.js';
@@ -75,6 +76,7 @@ import {
     GetAddToWalletQrUseCase,
     GetCardRegistrationQrUseCase,
     GetPublicLoyaltyCardUseCase,
+    RenderLoyaltyStampHeroUseCase,
   ],
   exports: [LOYALTY_REPOSITORY],
 })

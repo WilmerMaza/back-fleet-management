@@ -20,6 +20,7 @@ import type {
   WalletPassSyncTarget,
 } from '../../application/ports/wallet-pass-sync.port.js';
 import { buildStampRow } from './loyalty-stamp-row.js';
+import { stampHeroUrl, stampHeroVersion } from './stamp-hero-url.js';
 import {
   googleWalletIssuerId,
   googleWalletLoyaltyClassSuffix,
@@ -180,6 +181,8 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       (snapshot.visitsNeeded === 0
         ? 'Listo'
         : `Faltan ${snapshot.visitsNeeded}`);
+    const heroVersion = stampHeroVersion(snapshot);
+    const heroUri = stampHeroUrl(snapshot.cardId, heroVersion);
 
     const body: walletobjects_v1.Schema$LoyaltyObject = {
       id: objectId,
@@ -191,6 +194,15 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
         type: 'QR_CODE',
         value: snapshot.cardId,
         alternateText: snapshot.cardId.slice(0, 8).toUpperCase(),
+      },
+      heroImage: {
+        sourceUri: { uri: heroUri },
+        contentDescription: {
+          defaultValue: {
+            language: 'es-ES',
+            value: `Sellos ${snapshot.visitsInCycle} de ${snapshot.visitsRequired}`,
+          },
+        },
       },
       loyaltyPoints: {
         label: 'Sellos',
