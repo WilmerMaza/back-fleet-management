@@ -43,7 +43,13 @@ export class AccessSessionCache {
     }
     this.entries.set(this.key(familyId, businessId), {
       expiresAt: Date.now() + this.ttlMs,
-      ctx: { ...ctx, businessIds: [...ctx.businessIds], roles: [...ctx.roles], permissions: [...ctx.permissions] },
+      ctx: {
+        ...ctx,
+        businessIds: [...ctx.businessIds],
+        roles: [...ctx.roles],
+        permissions: [...ctx.permissions],
+        enabledModules: ctx.enabledModules ? [...ctx.enabledModules] : undefined,
+      },
     });
   }
 
@@ -51,6 +57,15 @@ export class AccessSessionCache {
     const prefix = `${familyId}:`;
     for (const key of this.entries.keys()) {
       if (key.startsWith(prefix)) {
+        this.entries.delete(key);
+      }
+    }
+  }
+
+  invalidateBusiness(businessId: string): void {
+    const suffix = `:${businessId}`;
+    for (const key of this.entries.keys()) {
+      if (key.endsWith(suffix)) {
         this.entries.delete(key);
       }
     }

@@ -4,12 +4,14 @@
  * Comprueba familia de refresh activa, usuario/membresía ACTIVE y recalcula
  * permisos desde roles (BD + fallback). No confía en claims stale.
  */
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Errors } from '../common/app-error.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { RequestContext } from '../tenant/request-context.js';
 import { AccessSessionCache } from './access-session.cache.js';
 import type { AccessTokenPayload } from './access-token.js';
+import { BusinessEntitlementsService } from './business-entitlements.service.js';
+import { filterPermissionsByModules } from './business-modules.js';
 import { PermissionResolverService } from './permission-resolver.service.js';
 
 @Injectable()
@@ -18,6 +20,7 @@ export class AccessSessionService {
     private readonly prisma: PrismaService,
     private readonly cache: AccessSessionCache,
     private readonly permissions: PermissionResolverService,
+    @Optional() private readonly entitlements?: BusinessEntitlementsService,
   ) {}
 
   async resolveContext(payload: AccessTokenPayload): Promise<RequestContext> {
@@ -87,10 +90,16 @@ export class AccessSessionService {
       throw Errors.tenantDenied();
     }
 
-    const businessPermissions = await this.permissions.forBusinessRoles(
+    const rawBusinessPermissions = await this.permissions.forBusinessRoles(
       activeBusinessId,
       membership.roleCodes,
     );
+    const enabledModules = this.entitlements
+      ? await this.entitlements.getEffectiveModules(activeBusinessId)
+      : undefined;
+    const businessPermissions = enabledModules
+      ? filterPermissionsByModules(rawBusinessPermissions, enabledModules)
+      : rawBusinessPermissions;
     const platformPermissions = isSuperAdmin
       ? await this.permissions.forPlatformSuperAdmin()
       : [];
@@ -102,6 +111,7 @@ export class AccessSessionService {
       businessIds,
       roles: [...membership.roleCodes],
       permissions: [...new Set([...businessPermissions, ...platformPermissions])],
+      enabledModules,
       platformRole: user.platformRole ?? null,
     };
     this.cache.set(familyId, cacheKey, ctx);
@@ -110,5 +120,9 @@ export class AccessSessionService {
 
   invalidateFamily(familyId: string): void {
     this.cache.invalidateFamily(familyId);
+  }
+
+  invalidateBusiness(businessId: string): void {
+    this.cache.invalidateBusiness(businessId);
   }
 }

@@ -17,6 +17,7 @@ export interface CreatePlatformBusinessInput {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  planCode?: string | null;
   adminEmail: string;
   actorUserId: string;
 }
@@ -65,6 +66,21 @@ export class CreatePlatformBusinessUseCase {
       }
     }
 
+    const requestedPlanCode = input.planCode?.trim().toUpperCase() || null;
+    const plan = requestedPlanCode
+      ? await this.prisma.plan.findUnique({ where: { code: requestedPlanCode } })
+      : await this.prisma.plan.findFirst({
+          where: { isActive: true, isDefault: true },
+          orderBy: { sortOrder: 'asc' },
+        });
+    if (requestedPlanCode && (!plan || !plan.isActive)) {
+      throw new AppError(
+        'PLAN_NOT_FOUND',
+        `El plan ${requestedPlanCode} no existe o no está activo.`,
+        404,
+      );
+    }
+
     const businessId = randomUUID();
     const invitationId = randomUUID();
     const { token, tokenHash } = createInvitationToken();
@@ -82,6 +98,7 @@ export class CreatePlatformBusinessUseCase {
           phone: input.phone?.trim() || null,
           address: input.address?.trim() || null,
           status: 'ACTIVE',
+          planId: plan?.id ?? null,
         },
       });
       await seedBusinessSystemRoles(tx, businessId);

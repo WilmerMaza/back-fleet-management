@@ -146,9 +146,12 @@ model Business {
   phone     String?        @db.VarChar(40)
   address   String?
   status    BusinessStatus @default(ACTIVE)
+  planId    String?        @map("plan_id") @db.Uuid
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  plan                     Plan?                         @relation(fields: [planId], references: [id], onDelete: Restrict)
+  moduleOverrides          BusinessModuleOverride[]
   memberships            UserBusinessMembership[]
   roles                    Role[]
   invitations              Invitation[]
@@ -183,7 +186,44 @@ model Business {
   branding                     BusinessBranding?
 
   @@unique([taxId])
+  @@index([planId])
   @@map("businesses")
+}
+
+/// Plan comercial de KONTI (catálogo de plataforma).
+model Plan {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(40)
+  name        String   @db.VarChar(120)
+  description String?  @db.VarChar(400)
+  modules     String[] @default([])
+  isActive    Boolean  @default(true) @map("is_active")
+  isDefault   Boolean  @default(false) @map("is_default")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  businesses Business[]
+
+  @@map("plans")
+}
+
+/// Override de módulo habilitado o deshabilitado para un negocio puntual.
+model BusinessModuleOverride {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @map("business_id") @db.Uuid
+  moduleCode      String   @map("module_code") @db.VarChar(60)
+  enabled         Boolean
+  reason          String?  @db.VarChar(300)
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, moduleCode])
+  @@index([businessId])
+  @@map("business_module_overrides")
 }
 
 /// Marca blanca del negocio (1:1). Sin fila = marca KONTI.

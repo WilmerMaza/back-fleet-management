@@ -9,6 +9,7 @@ import { PrismaService } from '../../../shared/database/prisma.service.js';
 export interface ApproveRegistrationInput {
   businessId: string;
   reviewerUserId: string;
+  planCode?: string;
 }
 
 @Injectable()
@@ -30,10 +31,30 @@ export class ApproveRegistrationRequestUseCase {
       throw new AppError('REGISTRATION_NOT_PENDING', 'La solicitud ya fue procesada.', 409);
     }
 
+    const requestedPlanCode = input.planCode?.trim().toUpperCase() || null;
+    let planId = request.business.planId;
+    if (requestedPlanCode) {
+      const plan = await this.prisma.plan.findUnique({ where: { code: requestedPlanCode } });
+      if (!plan || !plan.isActive) {
+        throw new AppError(
+          'PLAN_NOT_FOUND',
+          `El plan ${requestedPlanCode} no existe o no está activo.`,
+          404,
+        );
+      }
+      planId = plan.id;
+    } else if (!planId) {
+      const defaultPlan = await this.prisma.plan.findFirst({
+        where: { isActive: true, isDefault: true },
+        orderBy: { sortOrder: 'asc' },
+      });
+      planId = defaultPlan?.id ?? null;
+    }
+
     await this.prisma.$transaction(async (tx) => {
       await tx.business.update({
         where: { id: input.businessId },
-        data: { status: 'ACTIVE' },
+        data: { status: 'ACTIVE', planId },
       });
       await tx.businessRegistrationRequest.update({
         where: { id: request.id },

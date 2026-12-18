@@ -12,6 +12,13 @@ import { ApproveRegistrationRequestUseCase } from '../application/approve-regist
 import { ListRegistrationRequestsUseCase } from '../application/list-registration-requests.use-case.js';
 import { RejectRegistrationRequestUseCase } from '../application/reject-registration-request.use-case.js';
 
+class ApproveRegistrationDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  planCode?: string;
+}
+
 class RejectRegistrationDto {
   @IsOptional()
   @IsString()
@@ -41,9 +48,14 @@ export class AdminRegistrationController {
   @RequirePermission(Permission.PlatformBusinessesWrite)
   approve(
     @Param('businessId', ParseUUIDPipe) businessId: string,
+    @Body() body: ApproveRegistrationDto,
     @CurrentContext() ctx: RequestContext,
   ) {
-    return this.approveRequest.execute({ businessId, reviewerUserId: ctx.userId });
+    return this.approveRequest.execute({
+      businessId,
+      reviewerUserId: ctx.userId,
+      planCode: body?.planCode,
+    });
   }
 
   @Post(':businessId/reject')

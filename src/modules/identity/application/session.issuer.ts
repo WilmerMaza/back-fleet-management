@@ -4,9 +4,14 @@
  * Access incluye `familyId`/`sid` (SEC-02). Permisos = BD con fallback código (SEC-03).
  * SUPER_ADMIN puede emitir sesión sin negocio activo (plataforma).
  */
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'node:crypto';
+import { BusinessEntitlementsService } from '../../../shared/authorization/business-entitlements.service.js';
+import {
+  filterPermissionsByModules,
+  type BusinessModuleCode,
+} from '../../../shared/authorization/business-modules.js';
 import { PermissionResolverService } from '../../../shared/authorization/permission-resolver.service.js';
 import { Errors } from '../../../shared/common/app-error.js';
 import {
@@ -30,7 +35,13 @@ export interface SessionResponse {
     platformRole: 'SUPER_ADMIN' | null;
     hasPassword: boolean;
   };
-  business: { id: string; name: string; status: string; branding: BrandingView } | null;
+  business: {
+    id: string;
+    name: string;
+    status: string;
+    branding: BrandingView;
+    enabledModules?: BusinessModuleCode[];
+  } | null;
   availableBusinesses: { id: string; name: string }[];
   onboarding?: {
     businessId: string;
@@ -46,6 +57,7 @@ export class SessionIssuer {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly permissions: PermissionResolverService,
+    @Optional() private readonly entitlements?: BusinessEntitlementsService,
   ) {}
 
   /** Login / switch-business: nueva familia de refresh persistida. */
@@ -241,9 +253,17 @@ export class SessionIssuer {
   ): Promise<SessionResponse> {
     const { user, memberships, membership, isSuperAdmin } = projected;
     const roleCodes = membership?.roleCodes ?? (isSuperAdmin ? ['SUPER_ADMIN'] : []);
-    const businessPermissions = membership
+    const rawBusinessPermissions = membership
       ? await this.permissions.forBusinessRoles(membership.businessId, membership.roleCodes)
       : [];
+    const enabledModules =
+      membership && this.entitlements
+        ? await this.entitlements.getEffectiveModules(membership.businessId)
+        : undefined;
+    const businessPermissions =
+      membership && enabledModules
+        ? filterPermissionsByModules(rawBusinessPermissions, enabledModules)
+        : rawBusinessPermissions;
     const platformPermissions = isSuperAdmin
       ? await this.permissions.forPlatformSuperAdmin()
       : [];
@@ -281,6 +301,7 @@ export class SessionIssuer {
             name: membership.business.name,
             status: membership.business.status,
             branding: toBrandingView(membership.business.branding),
+            enabledModules,
           }
         : null,
       availableBusinesses: memberships.map((item) => ({

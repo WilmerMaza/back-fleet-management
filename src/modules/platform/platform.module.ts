@@ -9,22 +9,29 @@ import { ListPlatformBusinessesUseCase } from './application/list-businesses.use
 import { ListPlatformBusinessMembersUseCase } from './application/list-platform-business-members.use-case.js';
 import { ListPlatformInvitationsUseCase } from './application/list-platform-invitations.use-case.js';
 import { UpdatePlatformBusinessUseCase } from './application/update-platform-business.use-case.js';
+import { UpdatePlatformBusinessPlanUseCase } from './application/update-platform-business-plan.use-case.js';
+import { UpdatePlatformBusinessModulesUseCase } from './application/update-platform-business-modules.use-case.js';
+import { ListPlatformPlansUseCase } from './application/list-platform-plans.use-case.js';
 import { ApproveRegistrationRequestUseCase } from './application/approve-registration-request.use-case.js';
 import { ListRegistrationRequestsUseCase } from './application/list-registration-requests.use-case.js';
 import { RejectRegistrationRequestUseCase } from './application/reject-registration-request.use-case.js';
 import { AdminBusinessesController } from './presentation/admin-businesses.controller.js';
+import { AdminPlansController } from './presentation/admin-plans.controller.js';
 import { AdminRegistrationController } from './presentation/admin-registration.controller.js';
 
 @Module({
   imports: [AuditModule, NotificationsModule],
-  controllers: [AdminBusinessesController, AdminRegistrationController],
+  controllers: [AdminBusinessesController, AdminPlansController, AdminRegistrationController],
   providers: [
     ListPlatformBusinessesUseCase,
     GetPlatformBusinessUseCase,
     ListPlatformBusinessMembersUseCase,
     ListPlatformInvitationsUseCase,
+    ListPlatformPlansUseCase,
     CreatePlatformBusinessUseCase,
     UpdatePlatformBusinessUseCase,
+    UpdatePlatformBusinessPlanUseCase,
+    UpdatePlatformBusinessModulesUseCase,
     CreatePlatformInvitationUseCase,
     ResendPlatformInvitationUseCase,
     ListRegistrationRequestsUseCase,

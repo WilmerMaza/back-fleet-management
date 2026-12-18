@@ -12,6 +12,7 @@ export class ListPlatformBusinessesUseCase {
     const rows = await this.prisma.business.findMany({
       orderBy: { name: 'asc' },
       include: {
+        plan: { select: { code: true, name: true } },
         _count: {
           select: {
             memberships: { where: { status: 'ACTIVE' } },
@@ -29,6 +30,8 @@ export class ListPlatformBusinessesUseCase {
       phone: row.phone,
       address: row.address,
       status: row.status,
+      planCode: row.plan?.code ?? null,
+      planName: row.plan?.name ?? null,
       activeMembers: row._count.memberships,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
