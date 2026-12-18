@@ -10,12 +10,16 @@
 
 export const KONTI_PRIMARY_COLOR = '#0F5B5B';
 export const KONTI_ACCENT_COLOR = '#19C3B1';
+export const KONTI_SIDEBAR_COLOR = '#0F172A';
 
 const ON_PRIMARY = '#FFFFFF';
 const INK = '#0F172A';
 const MIN_CONTRAST = 4.5;
 
-export type BrandContrastIssue = 'PRIMARY_LOW_CONTRAST' | 'ACCENT_LOW_CONTRAST';
+export type BrandContrastIssue =
+  | 'PRIMARY_LOW_CONTRAST'
+  | 'ACCENT_LOW_CONTRAST'
+  | 'SIDEBAR_LOW_CONTRAST';
 
 const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -51,9 +55,14 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-export function brandContrastIssues(primary: string, accent: string): BrandContrastIssue[] {
+export function brandContrastIssues(
+  primary: string,
+  accent: string,
+  sidebar: string = KONTI_SIDEBAR_COLOR,
+): BrandContrastIssue[] {
   const issues: BrandContrastIssue[] = [];
   if (contrastRatio(primary, ON_PRIMARY) < MIN_CONTRAST) issues.push('PRIMARY_LOW_CONTRAST');
   if (contrastRatio(accent, INK) < MIN_CONTRAST) issues.push('ACCENT_LOW_CONTRAST');
+  if (contrastRatio(sidebar, ON_PRIMARY) < MIN_CONTRAST) issues.push('SIDEBAR_LOW_CONTRAST');
   return issues;
 }

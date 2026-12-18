@@ -194,6 +194,7 @@ model BusinessBranding {
   displayName  String?  @map("display_name") @db.VarChar(60)
   primaryColor String   @map("primary_color") @db.VarChar(7)
   accentColor  String   @map("accent_color") @db.VarChar(7)
+  sidebarColor String?  @map("sidebar_color") @db.VarChar(7)
   logoUrl      String?  @map("logo_url") @db.VarChar(500)
   symbolUrl    String?  @map("symbol_url") @db.VarChar(500)
   updatedBy    String?  @map("updated_by") @db.Uuid

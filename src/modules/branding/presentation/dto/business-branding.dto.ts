@@ -19,4 +19,9 @@ export class UpdateBusinessBrandingDto {
   @IsString()
   @Matches(HEX, { message: 'accentColor debe ser un color hex.' })
   accentColor!: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(HEX, { message: 'sidebarColor debe ser un color hex.' })
+  sidebarColor?: string | null;
 }

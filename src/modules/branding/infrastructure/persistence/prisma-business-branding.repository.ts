@@ -19,6 +19,7 @@ const SELECT = {
   displayName: true,
   primaryColor: true,
   accentColor: true,
+  sidebarColor: true,
   logoUrl: true,
   symbolUrl: true,
   updatedAt: true,

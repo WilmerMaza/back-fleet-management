@@ -7,7 +7,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
 import { BUSINESS_BRANDING_REPOSITORY } from '../branding.tokens.js';
-import { brandContrastIssues, normalizeHexColor } from '../domain/brand-colors.js';
+import {
+  KONTI_SIDEBAR_COLOR,
+  brandContrastIssues,
+  normalizeHexColor,
+} from '../domain/brand-colors.js';
 import { toBrandingView, type BrandingView } from '../domain/branding-view.js';
 import type { BusinessBrandingRepositoryPort } from './ports/business-branding.repository.port.js';
 
@@ -17,6 +21,7 @@ export interface UpdateBusinessBrandingInput {
   displayName?: string | null;
   primaryColor: string;
   accentColor: string;
+  sidebarColor?: string | null;
 }
 
 const DISPLAY_NAME_MAX = 60;
@@ -31,12 +36,18 @@ export class UpdateBusinessBrandingUseCase {
   async execute(input: UpdateBusinessBrandingInput): Promise<BrandingView> {
     const primaryColor = normalizeHexColor(input.primaryColor);
     const accentColor = normalizeHexColor(input.accentColor);
-    if (!primaryColor || !accentColor) {
+    const rawSidebar = input.sidebarColor?.trim() || null;
+    const sidebarColor = rawSidebar ? normalizeHexColor(rawSidebar) : null;
+    if (!primaryColor || !accentColor || (rawSidebar && !sidebarColor)) {
       throw Errors.brandingInvalid('Los colores deben tener formato hexadecimal (#RRGGBB).', {
-        field: !primaryColor ? 'primaryColor' : 'accentColor',
+        field: !primaryColor ? 'primaryColor' : !accentColor ? 'accentColor' : 'sidebarColor',
       });
     }
-    const issues = brandContrastIssues(primaryColor, accentColor);
+    const issues = brandContrastIssues(
+      primaryColor,
+      accentColor,
+      sidebarColor ?? KONTI_SIDEBAR_COLOR,
+    );
     if (issues.length) {
       throw Errors.brandingLowContrast(issues);
     }
@@ -50,7 +61,7 @@ export class UpdateBusinessBrandingUseCase {
 
     const saved = await this.repo.upsert(
       input.businessId,
-      { displayName, primaryColor, accentColor },
+      { displayName, primaryColor, accentColor, sidebarColor },
       input.actorId,
     );
     return toBrandingView(saved);

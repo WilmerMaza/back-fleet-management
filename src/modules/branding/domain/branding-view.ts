@@ -5,12 +5,17 @@
  * el endpoint de branding, la sesión de cabina (identity) y la del portal,
  * para que las tres respuestas tengan la misma forma.
  */
-import { KONTI_ACCENT_COLOR, KONTI_PRIMARY_COLOR } from './brand-colors.js';
+import {
+  KONTI_ACCENT_COLOR,
+  KONTI_PRIMARY_COLOR,
+  KONTI_SIDEBAR_COLOR,
+} from './brand-colors.js';
 
 export interface BrandingSource {
   displayName: string | null;
   primaryColor: string;
   accentColor: string;
+  sidebarColor?: string | null;
   logoUrl: string | null;
   symbolUrl: string | null;
   updatedAt: Date;
@@ -20,6 +25,7 @@ export interface BrandingView {
   displayName: string | null;
   primaryColor: string;
   accentColor: string;
+  sidebarColor: string;
   logoUrl: string | null;
   symbolUrl: string | null;
   isDefault: boolean;
@@ -32,6 +38,7 @@ export function toBrandingView(row: BrandingSource | null | undefined): Branding
       displayName: null,
       primaryColor: KONTI_PRIMARY_COLOR,
       accentColor: KONTI_ACCENT_COLOR,
+      sidebarColor: KONTI_SIDEBAR_COLOR,
       logoUrl: null,
       symbolUrl: null,
       isDefault: true,
@@ -42,6 +49,7 @@ export function toBrandingView(row: BrandingSource | null | undefined): Branding
     displayName: row.displayName,
     primaryColor: row.primaryColor,
     accentColor: row.accentColor,
+    sidebarColor: row.sidebarColor ?? KONTI_SIDEBAR_COLOR,
     logoUrl: row.logoUrl,
     symbolUrl: row.symbolUrl,
     isDefault: false,

@@ -75,6 +75,7 @@ export class BrandingController {
       displayName: body.displayName,
       primaryColor: body.primaryColor,
       accentColor: body.accentColor,
+      sidebarColor: body.sidebarColor,
     });
   }
 

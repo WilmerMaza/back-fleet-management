@@ -10,6 +10,7 @@ export interface BusinessBrandingWrite {
   displayName: string | null;
   primaryColor: string;
   accentColor: string;
+  sidebarColor: string | null;
 }
 
 export interface BusinessBrandingRepositoryPort {

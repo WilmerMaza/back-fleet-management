@@ -31,11 +31,17 @@ describe('UpdateBusinessBrandingUseCase', () => {
       displayName: '  Lubricantes   del Norte ',
       primaryColor: '1d4ed8',
       accentColor: '#fbbf24',
+      sidebarColor: '1e293b',
     });
 
     expect(repo.upsert).toHaveBeenCalledWith(
       'biz-1',
-      { displayName: 'Lubricantes del Norte', primaryColor: '#1D4ED8', accentColor: '#FBBF24' },
+      {
+        displayName: 'Lubricantes del Norte',
+        primaryColor: '#1D4ED8',
+        accentColor: '#FBBF24',
+        sidebarColor: '#1E293B',
+      },
       'user-1',
     );
     expect(view.isDefault).toBe(false);
