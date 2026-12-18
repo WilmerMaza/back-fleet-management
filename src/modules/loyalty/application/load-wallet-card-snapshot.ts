@@ -3,6 +3,7 @@
  */
 import { Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
+import { KONTI_ACCENT_COLOR, KONTI_PRIMARY_COLOR } from '../../branding/domain/brand-colors.js';
 import type { WalletCardSnapshot } from './ports/wallet-pass-issuer.port.js';
 
 export async function loadWalletCardSnapshot(
@@ -62,9 +63,9 @@ export async function loadWalletCardSnapshot(
   const design =
     program.passDesign || branding
       ? {
-          backgroundColor: program.passDesign?.backgroundColor ?? branding?.primaryColor ?? null,
+          backgroundColor: program.passDesign?.backgroundColor ?? branding?.primaryColor ?? KONTI_PRIMARY_COLOR,
           foregroundColor: program.passDesign?.foregroundColor ?? '#FFFFFF',
-          labelColor: program.passDesign?.labelColor ?? branding?.accentColor ?? null,
+          labelColor: program.passDesign?.labelColor ?? branding?.accentColor ?? KONTI_ACCENT_COLOR,
           stampIcon: program.passDesign?.stampIcon ?? 'check',
           logoUrl: program.passDesign?.logoUrl ?? brandLogo,
           headerText: program.passDesign?.headerText ?? null,
