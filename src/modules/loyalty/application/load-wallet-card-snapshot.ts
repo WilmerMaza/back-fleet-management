@@ -13,7 +13,7 @@ export async function loadWalletCardSnapshot(
   const card = await prisma.loyaltyCard.findFirst({
     where: { businessId, id: cardId },
     include: {
-      business: { select: { name: true } },
+      business: { select: { name: true, branding: true } },
       enrollment: {
         include: {
           program: {
@@ -56,22 +56,26 @@ export async function loadWalletCardSnapshot(
         customer.documentNumber ||
         'Cliente';
   const rewardTitle = program.rewardDefinitions[0]?.title ?? null;
-  const design = program.passDesign
-    ? {
-        backgroundColor: program.passDesign.backgroundColor,
-        foregroundColor: program.passDesign.foregroundColor,
-        labelColor: program.passDesign.labelColor,
-        stampIcon: program.passDesign.stampIcon,
-        logoUrl: program.passDesign.logoUrl,
-        headerText: program.passDesign.headerText,
-        secondaryText: program.passDesign.secondaryText,
-        organizationName: program.passDesign.organizationName,
-      }
-    : null;
+  const branding = card.business.branding;
+  const businessName = branding?.displayName || card.business.name;
+  const brandLogo = branding?.symbolUrl || branding?.logoUrl || null;
+  const design =
+    program.passDesign || branding
+      ? {
+          backgroundColor: program.passDesign?.backgroundColor ?? branding?.primaryColor ?? null,
+          foregroundColor: program.passDesign?.foregroundColor ?? '#FFFFFF',
+          labelColor: program.passDesign?.labelColor ?? branding?.accentColor ?? null,
+          stampIcon: program.passDesign?.stampIcon ?? 'check',
+          logoUrl: program.passDesign?.logoUrl ?? brandLogo,
+          headerText: program.passDesign?.headerText ?? null,
+          secondaryText: program.passDesign?.secondaryText ?? null,
+          organizationName: program.passDesign?.organizationName ?? businessName,
+        }
+      : null;
 
   return {
     businessId: card.businessId,
-    businessName: card.business.name,
+    businessName,
     cardId: card.id,
     programId: card.programId,
     programName: program.name,

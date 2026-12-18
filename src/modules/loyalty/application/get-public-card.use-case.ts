@@ -4,6 +4,7 @@
 import { Injectable } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
+import { toBrandingView } from '../../branding/domain/branding-view.js';
 import { verifyCardRegistrationLink } from '../infrastructure/qr/card-registration-link.js';
 
 @Injectable()
@@ -29,7 +30,7 @@ export class GetPublicLoyaltyCardUseCase {
     const card = await this.prisma.loyaltyCard.findFirst({
       where: { businessId: input.businessId, id: input.cardId },
       include: {
-        business: { select: { name: true } },
+        business: { select: { name: true, branding: true } },
         enrollment: {
           include: {
             program: {
@@ -37,6 +38,14 @@ export class GetPublicLoyaltyCardUseCase {
                 name: true,
                 visitsRequired: true,
                 status: true,
+                passDesign: {
+                  select: {
+                    backgroundColor: true,
+                    foregroundColor: true,
+                    labelColor: true,
+                    logoUrl: true,
+                  },
+                },
                 rewardDefinitions: {
                   select: { title: true, description: true },
                   orderBy: { createdAt: 'asc' },
@@ -57,8 +66,19 @@ export class GetPublicLoyaltyCardUseCase {
     const visitsRequired = program.visitsRequired;
     const visitsNeeded = Math.max(0, visitsRequired - card.visitsInCycle);
 
+    const branding = toBrandingView(card.business.branding);
+    const businessName = branding.displayName || card.business.name;
+    const passDesign = program.passDesign;
+
     return {
-      businessName: card.business.name,
+      businessName,
+      branding,
+      cardDesign: {
+        backgroundColor: passDesign?.backgroundColor ?? branding.primaryColor,
+        foregroundColor: passDesign?.foregroundColor ?? '#FFFFFF',
+        labelColor: passDesign?.labelColor ?? branding.accentColor,
+        logoUrl: passDesign?.logoUrl ?? branding.logoUrl ?? branding.symbolUrl ?? null,
+      },
       programName: program.name,
       programStatus: program.status,
       rewardTitle: reward?.title ?? null,
