@@ -2,6 +2,7 @@
  * Portal cliente particular: sesión por placa+documento y lecturas read-only.
  */
 import { Module } from '@nestjs/common';
+import { BrandingModule } from '../branding/branding.module.js';
 import { CreatePortalSessionUseCase } from './application/create-portal-session.use-case.js';
 import { GetPortalServiceDetailUseCase } from './application/get-portal-service-detail.use-case.js';
 import { GetPortalVehicleUseCase } from './application/get-portal-vehicle.use-case.js';
@@ -17,6 +18,7 @@ import { PortalSessionController } from './presentation/portal-session.controlle
 import { PORTAL_LOOKUP_REPOSITORY } from './portal.tokens.js';
 
 @Module({
+  imports: [BrandingModule],
   controllers: [PortalSessionController, PortalMeController],
   providers: [
     { provide: PORTAL_LOOKUP_REPOSITORY, useClass: PrismaPortalLookupRepository },

@@ -180,9 +180,29 @@ model Business {
   walletPasses                 WalletPass[]
   walletDevices                WalletDevice[]
   walletRegistrations          WalletRegistration[]
+  branding                     BusinessBranding?
 
   @@unique([taxId])
   @@map("businesses")
+}
+
+/// Marca blanca del negocio (1:1). Sin fila = marca KONTI.
+/// Colores `#RRGGBB` en mayúsculas (CHECK en migración); logo/isotipo los
+/// escribe el flujo de subida (fase 4), no el PUT.
+model BusinessBranding {
+  businessId   String   @id @map("business_id") @db.Uuid
+  displayName  String?  @map("display_name") @db.VarChar(60)
+  primaryColor String   @map("primary_color") @db.VarChar(7)
+  accentColor  String   @map("accent_color") @db.VarChar(7)
+  logoUrl      String?  @map("logo_url") @db.VarChar(500)
+  symbolUrl    String?  @map("symbol_url") @db.VarChar(500)
+  updatedBy    String?  @map("updated_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@map("business_brandings")
 }
 
 model User {

@@ -1,6 +1,7 @@
 /**
  * Tipos de sesión portal (JWT + respuestas de use case).
  */
+import type { BrandingView } from '../../branding/domain/branding-view.js';
 
 export interface PortalAccessClaims {
   typ: 'portal';
@@ -23,6 +24,8 @@ export interface PortalSessionResult {
   accessToken: string;
   expiresIn: number;
   vehicle: PortalSessionVehicleSummary;
+  /** Marca del taller del vehículo (contrato 27). */
+  branding: BrandingView;
 }
 
 export interface PortalMatchOption {

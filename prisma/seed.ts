@@ -54,6 +54,7 @@ const PERMISSION_DEFS: { code: string; description: string; module: string }[] =
   { code: 'loyalty.write', description: 'Administrar fidelización y visitas', module: 'loyalty' },
   { code: 'loyalty.redeem', description: 'Redimir recompensas de fidelización', module: 'loyalty' },
   { code: 'loyalty.void_visit', description: 'Anular visitas de fidelización', module: 'loyalty' },
+  { code: 'settings.branding', description: 'Configurar marca (logo y colores)', module: 'settings' },
   { code: 'customers.read', description: 'Ver clientes', module: 'customers' },
   { code: 'customers.write', description: 'Editar clientes', module: 'customers' },
   { code: 'vehicles.read', description: 'Ver vehículos', module: 'vehicles' },

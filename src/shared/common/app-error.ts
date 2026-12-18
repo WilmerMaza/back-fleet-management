@@ -302,4 +302,21 @@ export const Errors = {
     ),
   loyaltyWalletSyncFailed: (message = 'Falló la sincronización con Wallet.') =>
     new AppError('LOYALTY_WALLET_SYNC_FAILED', message, 502),
+  brandingInvalid: (message = 'Datos de marca inválidos.', details?: Record<string, unknown>) =>
+    new AppError('BRANDING_INVALID', message, 400, details),
+  brandingLowContrast: (issues: string[]) =>
+    new AppError(
+      'BRANDING_LOW_CONTRAST',
+      'Los colores no tienen contraste suficiente para que los textos se lean (WCAG AA).',
+      422,
+      { issues },
+    ),
+  brandingAssetInvalid: (message: string, details?: Record<string, unknown>) =>
+    new AppError('BRANDING_ASSET_INVALID', message, 400, details),
+  storageNotConfigured: () =>
+    new AppError(
+      'STORAGE_NOT_CONFIGURED',
+      'El almacenamiento de archivos no está configurado en este entorno.',
+      503,
+    ),
 };

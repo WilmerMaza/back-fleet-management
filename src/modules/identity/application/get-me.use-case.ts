@@ -5,6 +5,7 @@ import { Injectable } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import type { RequestContext } from '../../../shared/tenant/request-context.js';
+import { toBrandingView } from '../../branding/domain/branding-view.js';
 import { notificationPreferencesOrDefault } from './update-notification-preferences.use-case.js';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class GetMeUseCase {
     const user = await this.prisma.user.findUnique({
       where: { id: ctx.userId },
       include: {
-        memberships: { include: { business: true } },
+        memberships: { include: { business: { include: { branding: true } } } },
         identities: true,
       },
     });
@@ -49,6 +50,7 @@ export class GetMeUseCase {
             id: active.business.id,
             name: active.business.name,
             status: active.business.status,
+            branding: toBrandingView(active.business.branding),
           }
         : null,
       availableBusinesses: memberships.map((item) => ({

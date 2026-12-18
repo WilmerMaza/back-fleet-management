@@ -30,6 +30,7 @@ export const Permission = {
   RolesWrite: 'roles.write',
   UsersRead: 'users.read',
   UsersAdmin: 'users.admin',
+  SettingsBranding: 'settings.branding',
   PlatformBusinessesRead: 'platform.businesses.read',
   PlatformBusinessesWrite: 'platform.businesses.write',
   PlatformUsersRead: 'platform.users.read',
@@ -79,6 +80,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     Permission.RolesWrite,
     Permission.UsersRead,
     Permission.UsersAdmin,
+    Permission.SettingsBranding,
   ],
   SUPER_ADMIN: [
     Permission.PlatformBusinessesRead,

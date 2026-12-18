@@ -33,6 +33,7 @@ Content-Type: application/json
 | [09-inventory.md](./09-inventory.md)                     | Productos y movimientos                                               |
 | [25-suppliers.md](./25-suppliers.md)                     | Proveedores (catálogo + recepción)                                    |
 | [26-loyalty.md](./26-loyalty.md)                         | Fidelización por visitas + Wallet opcional                            |
+| [27-branding.md](./27-branding.md)                       | Marca blanca por negocio (colores, nombre visible, logo)              |
 | [11-maintenance.md](./11-maintenance.md)                 | Mantenimiento programado                                              |
 
 ## MVP 2 / 3 / expansión (stubs)

@@ -14,6 +14,7 @@ import {
   jwtRefreshExpiresIn,
 } from '../../../shared/config/jwt.config.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
+import { toBrandingView, type BrandingView } from '../../branding/domain/branding-view.js';
 import { hashRefreshToken } from '../domain/token-hash.js';
 
 export interface SessionResponse {
@@ -29,7 +30,7 @@ export interface SessionResponse {
     platformRole: 'SUPER_ADMIN' | null;
     hasPassword: boolean;
   };
-  business: { id: string; name: string; status: string } | null;
+  business: { id: string; name: string; status: string; branding: BrandingView } | null;
   availableBusinesses: { id: string; name: string }[];
   onboarding?: {
     businessId: string;
@@ -198,7 +199,7 @@ export class SessionIssuer {
   private async loadProjection(userId: string, requestedBusinessId?: string | null) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: { memberships: { include: { business: true } } },
+      include: { memberships: { include: { business: { include: { branding: true } } } } },
     });
     if (!user || user.status !== 'ACTIVE') {
       throw Errors.unauthorized();
@@ -279,6 +280,7 @@ export class SessionIssuer {
             id: membership.business.id,
             name: membership.business.name,
             status: membership.business.status,
+            branding: toBrandingView(membership.business.branding),
           }
         : null,
       availableBusinesses: memberships.map((item) => ({

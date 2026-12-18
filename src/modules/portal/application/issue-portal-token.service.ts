@@ -1,8 +1,12 @@
 /**
  * Emite JWT de alcance portal (typ=portal), distinto del access de cabina.
+ *
+ * La respuesta incluye la marca del taller para que el portal se pinte con
+ * ella desde el primer render.
  */
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { BusinessBrandingReader } from '../../branding/application/business-branding.reader.js';
 import type { PortalVehicleMatch } from './ports/portal-lookup.repository.port.js';
 import {
   PORTAL_TOKEN_EXPIRES_SEC,
@@ -12,7 +16,10 @@ import {
 
 @Injectable()
 export class IssuePortalTokenService {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly branding: BusinessBrandingReader,
+  ) {}
 
   async issue(match: PortalVehicleMatch): Promise<PortalSessionResult> {
     const claims: PortalAccessClaims = {
@@ -22,9 +29,10 @@ export class IssuePortalTokenService {
       vehicleId: match.vehicleId,
       plate: match.plate,
     };
-    const accessToken = await this.jwt.signAsync(claims, {
-      expiresIn: PORTAL_TOKEN_EXPIRES_SEC,
-    });
+    const [accessToken, branding] = await Promise.all([
+      this.jwt.signAsync(claims, { expiresIn: PORTAL_TOKEN_EXPIRES_SEC }),
+      this.branding.get(match.businessId),
+    ]);
     return {
       accessToken,
       expiresIn: PORTAL_TOKEN_EXPIRES_SEC,
@@ -36,6 +44,7 @@ export class IssuePortalTokenService {
         brand: match.brand,
         line: match.line,
       },
+      branding,
     };
   }
 }

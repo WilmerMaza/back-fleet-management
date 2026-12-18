@@ -14,6 +14,7 @@ import {
   refreshTokenFromRequest,
 } from './auth-cookies.js';
 import type { SessionResponse } from '../application/session.issuer.js';
+import { toBrandingView } from '../../branding/domain/branding-view.js';
 
 function fakeSession(refreshToken = 'rt-secret'): SessionResponse {
   return {
@@ -29,7 +30,7 @@ function fakeSession(refreshToken = 'rt-secret'): SessionResponse {
       platformRole: null,
       hasPassword: true,
     },
-    business: { id: 'b1', name: 'Taller', status: 'ACTIVE' },
+    business: { id: 'b1', name: 'Taller', status: 'ACTIVE', branding: toBrandingView(null) },
     availableBusinesses: [{ id: 'b1', name: 'Taller' }],
   };
 }
