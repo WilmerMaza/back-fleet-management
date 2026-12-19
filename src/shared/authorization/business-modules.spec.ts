@@ -20,13 +20,13 @@ describe('business-modules', () => {
     expect(effective).toContain('orders');
   });
 
-  it('nunca permite deshabilitar módulos core mediante override', () => {
+  it('permite deshabilitar módulos core mediante override explícito', () => {
     const effective = computeEffectiveModules(
       ['customers', 'vehicles', 'orders'],
       [{ moduleCode: 'orders', enabled: false }],
     );
 
-    expect(effective).toContain('orders');
+    expect(effective).not.toContain('orders');
     expect(effective).toContain('users_roles');
   });
 

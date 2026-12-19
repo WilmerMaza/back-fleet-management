@@ -144,8 +144,9 @@ export interface ModuleOverrideEntry {
 
 /**
  * Calcula los módulos efectivos de un negocio:
- * `core ∪ (módulos del plan ∪ overrides enabled=true) \ overrides enabled=false`.
- * Los módulos core nunca se deshabilitan.
+ * `(core ∪ módulos del plan ∪ overrides enabled=true) \ overrides enabled=false`.
+ * Los módulos core vienen activos por defecto, pero pueden deshabilitarse
+ * puntualmente por negocio mediante un override explícito (`enabled: false`).
  */
 export function computeEffectiveModules(
   planModules: readonly string[],
@@ -165,7 +166,7 @@ export function computeEffectiveModules(
     }
     if (ov.enabled) {
       effective.add(ov.moduleCode);
-    } else if (!CORE_MODULE_SET.has(ov.moduleCode)) {
+    } else {
       effective.delete(ov.moduleCode);
     }
   }

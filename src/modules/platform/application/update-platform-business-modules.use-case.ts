@@ -1,16 +1,13 @@
 /**
  * Actualiza overrides puntuales de módulos para un negocio (SUPER_ADMIN).
  *
- * Permite activar un módulo fuera del plan (`enabled: true`), desactivar un
- * módulo opcional incluido en el plan (`enabled: false`), o eliminar el
+ * Permite activar un módulo fuera del plan (`enabled: true`), desactivar
+ * cualquier módulo incluido en el plan o core (`enabled: false`), o eliminar el
  * override (`enabled: null`) para volver a heredar del plan.
  */
 import { Injectable } from '@nestjs/common';
 import { AccessSessionService } from '../../../shared/authorization/access-session.service.js';
-import {
-  isCoreBusinessModule,
-  isValidBusinessModuleCode,
-} from '../../../shared/authorization/business-modules.js';
+import { isValidBusinessModuleCode } from '../../../shared/authorization/business-modules.js';
 import { AppError, Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { AuditService } from '../../audit/audit.service.js';
@@ -55,13 +52,6 @@ export class UpdatePlatformBusinessModulesUseCase {
         throw new AppError(
           'INVALID_MODULE_CODE',
           `El módulo "${item.moduleCode}" no existe en el catálogo KONTI.`,
-          400,
-        );
-      }
-      if (item.enabled === false && isCoreBusinessModule(item.moduleCode)) {
-        throw new AppError(
-          'CORE_MODULE_REQUIRED',
-          `El módulo "${item.moduleCode}" es core y no puede deshabilitarse.`,
           400,
         );
       }
