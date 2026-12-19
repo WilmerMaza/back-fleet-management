@@ -16,15 +16,15 @@ export class LoyaltyPublicController {
   ) {}
 
   /**
-   * PNG de sellos que Google Wallet descarga como heroImage.
+   * Imagen de sellos que Google Wallet descarga como heroImage (PNG, o JPEG
+   * cuando el programa tiene foto de fondo).
    * Sin JWT: la URL solo viaja dentro del pase de esa tarjeta.
    */
   @Get('stamp-hero/:cardId')
-  @Header('Content-Type', 'image/png')
   @Header('Cache-Control', 'public, max-age=300')
   async stampHero(@Param('cardId') cardId: string): Promise<StreamableFile> {
-    const png = await this.renderStampHero.execute(cardId);
-    return new StreamableFile(png, { type: 'image/png' });
+    const image = await this.renderStampHero.execute(cardId);
+    return new StreamableFile(image.body, { type: image.contentType });
   }
 
   @Get('card')

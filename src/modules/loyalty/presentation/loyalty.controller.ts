@@ -4,14 +4,18 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
   Post,
   Put,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '../../../shared/authorization/auth.guard.js';
 import { Permission } from '../../../shared/authorization/permissions.js';
 import { RequirePermission } from '../../../shared/authorization/require-permission.decorator.js';
@@ -29,8 +33,11 @@ import { ListLoyaltyVisitsUseCase } from '../application/list-visits.use-case.js
 import { RecordLoyaltyVisitUseCase } from '../application/record-visit.use-case.js';
 import { RedeemLoyaltyRewardUseCase } from '../application/redeem-reward.use-case.js';
 import { UpdateLoyaltyProgramUseCase } from '../application/update-program.use-case.js';
+import { RemoveLoyaltyStampBackgroundUseCase } from '../application/remove-stamp-background.use-case.js';
+import { UploadLoyaltyStampBackgroundUseCase } from '../application/upload-stamp-background.use-case.js';
 import { UpsertLoyaltyPassDesignUseCase } from '../application/upsert-pass-design.use-case.js';
 import { VoidLoyaltyVisitUseCase } from '../application/void-visit.use-case.js';
+import { STAMP_BACKGROUND_MAX_BYTES } from '../domain/stamp-background.js';
 import {
   ChangeProgramStatusDto,
   CreateProgramDto,
@@ -52,6 +59,10 @@ import {
   presentVisit,
 } from './loyalty.presenter.js';
 
+interface UploadedImage {
+  buffer: Buffer;
+}
+
 @Controller('businesses/:businessId/loyalty')
 @UseGuards(AuthGuard)
 export class LoyaltyController {
@@ -62,6 +73,8 @@ export class LoyaltyController {
     private readonly updateProgram: UpdateLoyaltyProgramUseCase,
     private readonly changeStatus: ChangeLoyaltyProgramStatusUseCase,
     private readonly upsertDesign: UpsertLoyaltyPassDesignUseCase,
+    private readonly uploadStampBackground: UploadLoyaltyStampBackgroundUseCase,
+    private readonly removeStampBackground: RemoveLoyaltyStampBackgroundUseCase,
     private readonly enroll: EnrollLoyaltyCustomerUseCase,
     private readonly listEnrollments: ListCustomerLoyaltyEnrollmentsUseCase,
     private readonly getCard: GetLoyaltyCardUseCase,
@@ -167,6 +180,33 @@ export class LoyaltyController {
   ) {
     return presentPassDesign(
       await this.upsertDesign.execute({ businessId, programId, ...body }),
+    );
+  }
+
+  /** Foto de fondo del hero de sellos (multipart, campo `file`). */
+  @Put('programs/:programId/pass-design/stamp-background')
+  @RequirePermission(Permission.LoyaltyWrite)
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: STAMP_BACKGROUND_MAX_BYTES, files: 1 } }),
+  )
+  async putStampBackground(
+    @Param('businessId') businessId: string,
+    @Param('programId') programId: string,
+    @UploadedFile() file: UploadedImage | undefined,
+  ) {
+    return presentPassDesign(
+      await this.uploadStampBackground.execute({ businessId, programId, file: file?.buffer }),
+    );
+  }
+
+  @Delete('programs/:programId/pass-design/stamp-background')
+  @RequirePermission(Permission.LoyaltyWrite)
+  async deleteStampBackground(
+    @Param('businessId') businessId: string,
+    @Param('programId') programId: string,
+  ) {
+    return presentPassDesign(
+      await this.removeStampBackground.execute({ businessId, programId }),
     );
   }
 

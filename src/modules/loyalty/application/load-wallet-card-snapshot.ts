@@ -68,6 +68,7 @@ export async function loadWalletCardSnapshot(
           labelColor: program.passDesign?.labelColor ?? branding?.accentColor ?? KONTI_ACCENT_COLOR,
           stampIcon: program.passDesign?.stampIcon ?? 'check',
           logoUrl: program.passDesign?.logoUrl ?? brandLogo,
+          stripUrl: program.passDesign?.stripUrl ?? null,
           headerText: program.passDesign?.headerText ?? null,
           secondaryText: program.passDesign?.secondaryText ?? null,
           organizationName: program.passDesign?.organizationName ?? businessName,

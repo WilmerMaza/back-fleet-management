@@ -1,7 +1,7 @@
 /**
  * URL HTTPS estable del hero de sellos.
  *
- * El query `v` cambia con el progreso y los colores para que Wallet no reutilice
+ * El query `v` cambia con el progreso, los colores y la foto de fondo para que Wallet no reutilice
  * una imagen cacheada del ciclo anterior.
  */
 import { createHash } from 'node:crypto';
@@ -19,6 +19,7 @@ export function stampHeroVersion(
     design?.labelColor ?? '',
     design?.foregroundColor ?? '',
     design?.stampIcon ?? '',
+    design?.stripUrl ?? '',
   ].join('|');
   return createHash('sha256').update(raw).digest('hex').slice(0, 12);
 }

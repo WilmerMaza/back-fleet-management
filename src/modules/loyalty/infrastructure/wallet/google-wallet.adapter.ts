@@ -126,7 +126,6 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       reviewStatus: 'UNDER_REVIEW',
       programName: this.programDisplayName(snapshot),
       accountNameLabel: 'Cliente',
-      accountIdLabel: 'Tarjeta',
       programLogo: {
         sourceUri: { uri: this.programLogoUri(snapshot) },
         contentDescription: {
@@ -188,7 +187,6 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       id: objectId,
       classId,
       state: 'ACTIVE',
-      accountId: snapshot.cardId.replace(/-/g, '').slice(0, 20),
       accountName: snapshot.customerLabel.slice(0, 20),
       heroImage: {
         sourceUri: { uri: heroUri },
@@ -225,10 +223,13 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       ],
     };
 
-    // El tipo del cliente no admite barcode null; la API sí lo borra si va en el updateMask.
+    // Sin código visible: la cabina no escanea la tarjeta y el id en grande
+    // solo estorba. El tipo del cliente no admite null; la API borra ambos
+    // campos si van en el updateMask (pases emitidos antes con QR / accountId).
     const withoutBarcode = {
       ...body,
       barcode: null,
+      accountId: null,
     } as unknown as walletobjects_v1.Schema$LoyaltyObject;
 
     try {
@@ -237,8 +238,7 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
         resourceId: objectId,
         // El cliente tipado no declara updateMask; la API lo usa como query para borrar el QR.
         updateMask:
-          'state,accountId,accountName,heroImage,loyaltyPoints,secondaryLoyaltyPoints,textModulesData,barcode',
-        requestBody: withoutBarcode,
+          'state,accountId,accountName,heroImage,loyaltyPoints,secondaryLoyaltyPoints,textModulesData,barcode',        requestBody: withoutBarcode,
       } as walletobjects_v1.Params$Resource$Loyaltyobject$Patch);
     } catch (err: unknown) {
       const status = (err as { code?: number; response?: { status?: number } })?.code

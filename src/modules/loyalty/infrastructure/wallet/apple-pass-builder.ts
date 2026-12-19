@@ -68,13 +68,8 @@ export class ApplePassBuilder {
       },
     );
 
+    // Sin código de barras: la cabina no escanea la tarjeta (igual que Google).
     pass.type = 'storeCard';
-    pass.setBarcodes({
-      message: snapshot.cardId,
-      format: 'PKBarcodeFormatQR',
-      messageEncoding: 'iso-8859-1',
-      altText: snapshot.programName,
-    });
 
     pass.primaryFields.push({
       key: 'progress',

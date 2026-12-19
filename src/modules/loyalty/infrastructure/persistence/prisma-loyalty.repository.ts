@@ -250,7 +250,7 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
   async upsertPassDesign(
     businessId: string,
     programId: string,
-    data: Omit<LoyaltyPassDesignRecord, 'id' | 'programId' | 'updatedAt'>,
+    data: Omit<LoyaltyPassDesignRecord, 'id' | 'programId' | 'updatedAt' | 'stripUrl'>,
   ): Promise<LoyaltyPassDesignRecord> {
     const program = await this.findProgram(businessId, programId);
     if (!program) {
@@ -273,6 +273,29 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
           },
         });
     return this.mapDesign(row);
+  }
+
+  async setPassDesignStripUrl(
+    businessId: string,
+    programId: string,
+    stripUrl: string | null,
+  ): Promise<{ saved: LoyaltyPassDesignRecord; previousUrl: string | null }> {
+    const program = await this.findProgram(businessId, programId);
+    if (!program) {
+      throw Errors.loyaltyProgramNotFound();
+    }
+    const existing = await this.prisma.loyaltyProgramPassDesign.findFirst({
+      where: { businessId, programId },
+    });
+    const row = existing
+      ? await this.prisma.loyaltyProgramPassDesign.update({
+          where: { id: existing.id },
+          data: { stripUrl },
+        })
+      : await this.prisma.loyaltyProgramPassDesign.create({
+          data: { id: randomUUID(), businessId, programId, stripUrl },
+        });
+    return { saved: this.mapDesign(row), previousUrl: existing?.stripUrl ?? null };
   }
 
   async customerExists(businessId: string, customerId: string): Promise<boolean> {

@@ -137,11 +137,6 @@ export class PassDesignDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(500)
-  stripUrl?: string | null;
-
-  @IsOptional()
-  @IsString()
   @MaxLength(60)
   headerText?: string | null;
 

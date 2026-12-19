@@ -3,24 +3,20 @@
  *
  * Tras guardar, refresca los pases Wallet del programa en segundo plano
  * para que colores e icono lleguen al hero sin bloquear la respuesta.
+ * La foto de fondo no se toca aquí: tiene su propio endpoint de subida.
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
-import { AppLogger } from '../../../shared/logging/app-logger.js';
-import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { isValidHexColor } from '../domain/visit-progress.js';
 import { LOYALTY_REPOSITORY } from '../loyalty.tokens.js';
 import type { LoyaltyRepositoryPort } from './ports/loyalty.repository.port.js';
-import { SyncWalletPassUseCase } from './sync-wallet-pass.use-case.js';
+import { RefreshProgramWalletPasses } from './refresh-program-wallet-passes.js';
 
 @Injectable()
 export class UpsertLoyaltyPassDesignUseCase {
-  private readonly logger = new AppLogger();
-
   constructor(
     @Inject(LOYALTY_REPOSITORY) private readonly repo: LoyaltyRepositoryPort,
-    private readonly prisma: PrismaService,
-    private readonly walletSync: SyncWalletPassUseCase,
+    private readonly walletRefresh: RefreshProgramWalletPasses,
   ) {}
 
   async execute(input: {
@@ -31,7 +27,6 @@ export class UpsertLoyaltyPassDesignUseCase {
     labelColor: string;
     stampIcon?: 'check' | 'oil_drop';
     logoUrl?: string | null;
-    stripUrl?: string | null;
     headerText?: string | null;
     secondaryText?: string | null;
     organizationName?: string | null;
@@ -52,32 +47,13 @@ export class UpsertLoyaltyPassDesignUseCase {
       labelColor: input.labelColor.trim(),
       stampIcon: input.stampIcon === 'oil_drop' ? 'oil_drop' : 'check',
       logoUrl: emptyToNull(input.logoUrl, 500),
-      stripUrl: emptyToNull(input.stripUrl, 500),
       headerText: emptyToNull(input.headerText, 60),
       secondaryText: emptyToNull(input.secondaryText, 120),
       organizationName: emptyToNull(input.organizationName, 60),
       rewardDescriptionTemplate: emptyToNull(input.rewardDescriptionTemplate, 180),
     });
-    void this.refreshWalletPasses(input.businessId, input.programId);
+    this.walletRefresh.schedule(input.businessId, input.programId);
     return saved;
-  }
-
-  private async refreshWalletPasses(businessId: string, programId: string): Promise<void> {
-    try {
-      const cards = await this.prisma.loyaltyCard.findMany({
-        where: { businessId, programId, status: 'ACTIVE' },
-        select: { id: true },
-        take: 40,
-      });
-      for (const card of cards) {
-        await this.walletSync.syncAllForCard(businessId, card.id);
-      }
-    } catch (err) {
-      this.logger.warn('loyalty_design_wallet_refresh_failed', {
-        programId,
-        message: err instanceof Error ? err.message : String(err),
-      });
-    }
   }
 }
 

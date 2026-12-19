@@ -38,7 +38,11 @@ Base: `/businesses/{businessId}/loyalty`
 - `PATCH /programs/{programId}` — edición
 - `POST /programs/{programId}/status` — `{ "status": "DRAFT"|"ACTIVE"|"PAUSED"|"ARCHIVED" }`
 - `GET /programs/{programId}/pass-design`
-- `PUT /programs/{programId}/pass-design` — diseño del pase
+- `PUT /programs/{programId}/pass-design` — diseño del pase (no modifica `stripUrl`)
+- `PUT /programs/{programId}/pass-design/stamp-background` — multipart, campo `file` (PNG/JPG/WebP, ≤ 2 MB, ≥ 320 px por lado). Se recorta a 1032×812 (JPEG) y queda en `stripUrl`. Responde el diseño.
+- `DELETE /programs/{programId}/pass-design/stamp-background` — quita la foto; el hero vuelve al color sólido. Responde el diseño.
+
+El pase no muestra código: ni QR/código de barras (Apple y Google) ni `accountId` (Google). La cabina no escanea la tarjeta.
 
 ### Afiliación y tarjeta
 
@@ -102,7 +106,7 @@ Auth = `Authorization: ApplePass <authenticationToken>` (no JWT cabina). Prefijo
 | `labelColor` | string hex | color del sello |
 | `stampIcon` | `check` \| `oil_drop` | default `check`. Plantilla lubricantes: `oil_drop` |
 | `logoUrl` | string? URL | MVP hasta attachments |
-| `stripUrl` | string? URL | Apple strip |
+| `stripUrl` | string? URL | Solo lectura. Foto de fondo del hero de sellos (Google `heroImage`), bajo un velo del `backgroundColor` al 45 %. Se gestiona con `…/stamp-background` |
 | `headerText` | string? ≤60 | |
 | `secondaryText` | string? ≤120 | |
 | `organizationName` | string? ≤60 | default nombre Business |

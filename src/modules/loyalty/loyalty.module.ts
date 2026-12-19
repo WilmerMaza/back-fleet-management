@@ -2,7 +2,14 @@
  * Módulo greenfield de fidelización por visitas + Wallet (Apple/Google).
  */
 import { Module } from '@nestjs/common';
+import { StorageModule } from '../../shared/storage/storage.module.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { RefreshProgramWalletPasses } from './application/refresh-program-wallet-passes.js';
+import { RemoveLoyaltyStampBackgroundUseCase } from './application/remove-stamp-background.use-case.js';
+import { StampBackgroundFiles } from './application/stamp-background-files.js';
+import { UploadLoyaltyStampBackgroundUseCase } from './application/upload-stamp-background.use-case.js';
+import { SharpStampBackgroundProcessor } from './infrastructure/wallet/sharp-stamp-background.processor.js';
+import { StampBackgroundLoader } from './infrastructure/wallet/stamp-background-loader.js';
 import { ChangeLoyaltyProgramStatusUseCase } from './application/change-program-status.use-case.js';
 import { CreateLoyaltyProgramUseCase } from './application/create-program.use-case.js';
 import { EnrollLoyaltyCustomerUseCase } from './application/enroll-customer.use-case.js';
@@ -36,12 +43,13 @@ import { ApplePassKitController } from './presentation/apple-passkit.controller.
 import {
   LOYALTY_REPOSITORY,
   LOYALTY_UNIT_OF_WORK,
+  STAMP_BACKGROUND_IMAGE,
   WALLET_PASS_ISSUER,
   WALLET_PASS_SYNC,
 } from './loyalty.tokens.js';
 
 @Module({
-  imports: [AuditModule],
+  imports: [AuditModule, StorageModule],
   controllers: [
     LoyaltyController,
     LoyaltyWalletController,
@@ -77,6 +85,12 @@ import {
     GetCardRegistrationQrUseCase,
     GetPublicLoyaltyCardUseCase,
     RenderLoyaltyStampHeroUseCase,
+    { provide: STAMP_BACKGROUND_IMAGE, useClass: SharpStampBackgroundProcessor },
+    StampBackgroundLoader,
+    StampBackgroundFiles,
+    RefreshProgramWalletPasses,
+    UploadLoyaltyStampBackgroundUseCase,
+    RemoveLoyaltyStampBackgroundUseCase,
   ],
   exports: [LOYALTY_REPOSITORY],
 })

@@ -22,6 +22,8 @@ export interface WalletCardSnapshot {
     labelColor: string;
     stampIcon: string;
     logoUrl: string | null;
+    /** Foto de fondo del hero de sellos (almacenamiento propio). */
+    stripUrl: string | null;
     headerText: string | null;
     secondaryText: string | null;
     organizationName: string | null;

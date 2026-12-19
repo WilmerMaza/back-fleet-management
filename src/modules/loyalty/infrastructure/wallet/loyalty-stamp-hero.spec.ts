@@ -2,7 +2,7 @@
  * Pruebas del hero de sellos (SVG + PNG) para Google Wallet.
  */
 import { describe, expect, it } from 'vitest';
-import { renderStampHeroPng } from './loyalty-stamp-hero-png.js';
+import { renderStampHeroImage, renderStampHeroPng } from './loyalty-stamp-hero-png.js';
 import {
   STAMP_HERO_HEIGHT,
   STAMP_HERO_WIDTH,
@@ -137,6 +137,39 @@ describe('buildStampHeroSvg', () => {
     expect(svg).toContain(`height="${STAMP_HERO_HEIGHT}"`);
     expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
     expect(svg).not.toContain('<text');
+  });
+
+  it('con foto de fondo cambia el fondo sólido por un velo translúcido', () => {
+    const theme = resolveStampTheme(null);
+    const svg = buildStampHeroSvg(planStampHero(2, 5), theme, 'check', { scrimOpacity: 0.45 });
+    expect(svg).toContain('data-layer="scrim"');
+    expect(svg).toContain('fill-opacity="0.45"');
+    expect(countState(svg, 'filled')).toBe(2);
+    expect(svgFor(2, 5)).not.toContain('data-layer="scrim"');
+  });
+
+  it('compone los sellos sobre la foto y sale en JPEG del tamaño del hero', async () => {
+    const sharp = (await import('sharp')).default;
+    const photo = await sharp({
+      create: { width: 1600, height: 900, channels: 3, background: '#8A5A2B' },
+    })
+      .jpeg()
+      .toBuffer();
+    const svg = buildStampHeroSvg(planStampHero(3, 8), resolveStampTheme(null), 'check', {
+      scrimOpacity: 0.45,
+    });
+    const image = await renderStampHeroImage(svg, photo);
+    expect(image.contentType).toBe('image/jpeg');
+    const meta = await sharp(image.body).metadata();
+    expect(meta.format).toBe('jpeg');
+    expect(meta.width).toBe(STAMP_HERO_WIDTH);
+    expect(meta.height).toBe(STAMP_HERO_HEIGHT);
+  });
+
+  it('sin foto sigue entregando PNG', async () => {
+    const image = await renderStampHeroImage(svgFor(1, 5), null);
+    expect(image.contentType).toBe('image/png');
+    expect(image.body.subarray(0, 4).toString('hex')).toBe('89504e47');
   });
 
   it('genera un PNG del tamaño esperado y peso razonable', async () => {

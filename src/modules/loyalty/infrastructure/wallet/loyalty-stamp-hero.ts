@@ -226,18 +226,32 @@ function compactSvg(plan: Extract<StampHeroPlan, { kind: 'compact' }>, theme: St
   );
 }
 
+export interface StampHeroOptions {
+  /**
+   * Opacidad del velo del color de fondo cuando hay foto debajo. Sin valor,
+   * el fondo es sólido. El SVG nunca embebe la foto: la compone sharp.
+   */
+  scrimOpacity?: number;
+}
+
 /** SVG completo del hero. Sin datos personales ni códigos. */
 export function buildStampHeroSvg(
   plan: StampHeroPlan,
   theme: StampTheme,
   icon: StampIcon = 'check',
+  options: StampHeroOptions = {},
 ): string {
   const graphic = plan.kind === 'circles' ? circlesSvg(plan, theme, icon) : compactSvg(plan, theme);
+  const scrim = options.scrimOpacity;
+  const base =
+    scrim === undefined
+      ? `<rect width="${STAMP_HERO_WIDTH}" height="${STAMP_HERO_HEIGHT}" fill="${theme.backgroundColor}"/>`
+      : `<rect data-layer="scrim" width="${STAMP_HERO_WIDTH}" height="${STAMP_HERO_HEIGHT}" fill="${theme.backgroundColor}" fill-opacity="${Math.min(1, Math.max(0, scrim))}"/>`;
   // Sin texto en la fila de círculos: en el runtime de Vercel no hay fuente
   // y los dígitos salen como cajas. El contador ya vive en loyaltyPoints.
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${STAMP_HERO_WIDTH}" height="${STAMP_HERO_HEIGHT}" viewBox="0 0 ${STAMP_HERO_WIDTH} ${STAMP_HERO_HEIGHT}">` +
-    `<rect width="${STAMP_HERO_WIDTH}" height="${STAMP_HERO_HEIGHT}" fill="${theme.backgroundColor}"/>` +
+    base +
     graphic +
     `</svg>`
   );

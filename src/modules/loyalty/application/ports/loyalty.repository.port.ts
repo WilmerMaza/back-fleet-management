@@ -143,11 +143,18 @@ export interface LoyaltyRepositoryPort {
     actorId: string,
     status: LoyaltyProgramStatus,
   ): Promise<LoyaltyProgramRecord>;
+  /** No toca `stripUrl`: la foto de fondo solo cambia con `setPassDesignStripUrl`. */
   upsertPassDesign(
     businessId: string,
     programId: string,
-    data: Omit<LoyaltyPassDesignRecord, 'id' | 'programId' | 'updatedAt'>,
+    data: Omit<LoyaltyPassDesignRecord, 'id' | 'programId' | 'updatedAt' | 'stripUrl'>,
   ): Promise<LoyaltyPassDesignRecord>;
+  /** Fija o quita la foto de fondo; devuelve la URL anterior para descartarla. */
+  setPassDesignStripUrl(
+    businessId: string,
+    programId: string,
+    stripUrl: string | null,
+  ): Promise<{ saved: LoyaltyPassDesignRecord; previousUrl: string | null }>;
 
   customerExists(businessId: string, customerId: string): Promise<boolean>;
   enrollCustomer(input: {
