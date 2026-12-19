@@ -6,6 +6,7 @@ import { Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { toBrandingView } from '../../branding/domain/branding-view.js';
 import { verifyCardRegistrationLink } from '../infrastructure/qr/card-registration-link.js';
+import { resolveWalletCardDesign } from './load-wallet-card-snapshot.js';
 
 @Injectable()
 export class GetPublicLoyaltyCardUseCase {
@@ -38,14 +39,7 @@ export class GetPublicLoyaltyCardUseCase {
                 name: true,
                 visitsRequired: true,
                 status: true,
-                passDesign: {
-                  select: {
-                    backgroundColor: true,
-                    foregroundColor: true,
-                    labelColor: true,
-                    logoUrl: true,
-                  },
-                },
+                passDesign: true,
                 rewardDefinitions: {
                   select: { title: true, description: true },
                   orderBy: { createdAt: 'asc' },
@@ -68,16 +62,22 @@ export class GetPublicLoyaltyCardUseCase {
 
     const branding = toBrandingView(card.business.branding);
     const businessName = branding.displayName || card.business.name;
-    const passDesign = program.passDesign;
+    // Misma versión publicada que ve Wallet, no el borrador del editor.
+    const design = resolveWalletCardDesign({
+      design: program.passDesign,
+      branding: card.business.branding,
+      businessName,
+    });
 
     return {
       businessName,
       branding,
       cardDesign: {
-        backgroundColor: passDesign?.backgroundColor ?? branding.primaryColor,
-        foregroundColor: passDesign?.foregroundColor ?? '#FFFFFF',
-        labelColor: passDesign?.labelColor ?? branding.accentColor,
-        logoUrl: passDesign?.logoUrl ?? branding.logoUrl ?? branding.symbolUrl ?? null,
+        backgroundColor: design.backgroundColor,
+        foregroundColor: design.foregroundColor,
+        labelColor: design.labelColor,
+        stampColor: design.stampColor,
+        logoUrl: design.brandLogoUrl ?? design.brandSymbolUrl,
       },
       programName: program.name,
       programStatus: program.status,

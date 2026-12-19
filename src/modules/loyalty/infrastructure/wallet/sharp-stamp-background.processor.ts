@@ -14,6 +14,8 @@ import {
   STAMP_BACKGROUND_MIN_SIDE,
 } from '../../domain/stamp-background.js';
 import { STAMP_HERO_HEIGHT, STAMP_HERO_WIDTH } from './loyalty-stamp-hero.js';
+// La foto se guarda a la medida del hero de Google; el strip de Apple la
+// recorta en "cover" al componer (pierde franjas arriba y abajo).
 
 @Injectable()
 export class SharpStampBackgroundProcessor implements StampBackgroundImagePort {

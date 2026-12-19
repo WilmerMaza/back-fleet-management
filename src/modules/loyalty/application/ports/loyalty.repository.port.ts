@@ -1,6 +1,7 @@
 /**
  * Puerto de persistencia del módulo de fidelización.
  */
+import type { PassDesignSnapshot, StampIconName } from '../../domain/pass-design.js';
 import type { TransactionClient } from './unit-of-work.js';
 
 export type LoyaltyProgramStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED';
@@ -28,14 +29,44 @@ export type LoyaltyPassDesignRecord = {
   backgroundColor: string;
   foregroundColor: string;
   labelColor: string;
-  stampIcon: string;
+  stampColor: string | null;
+  stampPendingColor: string | null;
+  stampIcon: StampIconName;
   logoUrl: string | null;
   stripUrl: string | null;
   headerText: string | null;
   secondaryText: string | null;
   organizationName: string | null;
   rewardDescriptionTemplate: string | null;
+  revision: number;
+  publishedRevision: number | null;
+  publishedAt: Date | null;
+  published: PassDesignSnapshot | null;
   updatedAt: Date;
+};
+
+export type PassDesignDraftInput = Omit<
+  LoyaltyPassDesignRecord,
+  'id' | 'programId' | 'updatedAt' | 'stripUrl' | 'revision' | 'publishedRevision' | 'publishedAt' | 'published'
+>;
+
+export type WalletPassSyncState = 'PENDING' | 'SYNCED' | 'FAILED';
+
+export type ProgramPublicationStats = {
+  activeEnrollments: number;
+  activeCards: number;
+  passes: Array<{
+    provider: 'APPLE' | 'GOOGLE';
+    syncStatus: WalletPassSyncState;
+    count: number;
+    lastSyncedAt: Date | null;
+  }>;
+  recentErrors: Array<{
+    passId: string;
+    provider: 'APPLE' | 'GOOGLE';
+    syncError: string | null;
+    updatedAt: Date;
+  }>;
 };
 
 export type LoyaltyCardRecord = {
@@ -143,18 +174,43 @@ export interface LoyaltyRepositoryPort {
     actorId: string,
     status: LoyaltyProgramStatus,
   ): Promise<LoyaltyProgramRecord>;
-  /** No toca `stripUrl`: la foto de fondo solo cambia con `setPassDesignStripUrl`. */
+  /**
+   * Guarda el borrador y sube `revision`. No toca `stripUrl` (tiene su propio
+   * endpoint) ni la versión publicada.
+   */
   upsertPassDesign(
     businessId: string,
     programId: string,
-    data: Omit<LoyaltyPassDesignRecord, 'id' | 'programId' | 'updatedAt' | 'stripUrl'>,
+    data: PassDesignDraftInput,
   ): Promise<LoyaltyPassDesignRecord>;
-  /** Fija o quita la foto de fondo; devuelve la URL anterior para descartarla. */
+  /**
+   * Fija o quita la foto del borrador y sube `revision`. Devuelve la URL
+   * anterior para que el llamador decida si puede descartarla.
+   */
   setPassDesignStripUrl(
     businessId: string,
     programId: string,
     stripUrl: string | null,
   ): Promise<{ saved: LoyaltyPassDesignRecord; previousUrl: string | null }>;
+  /**
+   * Copia el borrador a la versión publicada si `expectedRevision` sigue
+   * siendo la actual (si no, el borrador cambió en otra pestaña) y marca los
+   * pases vigentes del programa como PENDING, todo en una transacción.
+   */
+  publishPassDesign(input: {
+    businessId: string;
+    programId: string;
+    actorId: string;
+    expectedRevision: number;
+  }): Promise<{ saved: LoyaltyPassDesignRecord; previousPublished: PassDesignSnapshot | null; affectedPasses: number }>;
+  programPublicationStats(businessId: string, programId: string): Promise<ProgramPublicationStats>;
+  /** Pases vigentes (no revocados, tarjeta activa) del programa en esos estados, más antiguos primero. */
+  listPassesToSync(
+    businessId: string,
+    programId: string,
+    statuses: WalletPassSyncState[],
+    limit: number,
+  ): Promise<Array<{ id: string }>>;
 
   customerExists(businessId: string, customerId: string): Promise<boolean>;
   enrollCustomer(input: {

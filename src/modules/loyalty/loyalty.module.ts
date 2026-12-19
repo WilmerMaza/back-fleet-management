@@ -4,7 +4,15 @@
 import { Module } from '@nestjs/common';
 import { StorageModule } from '../../shared/storage/storage.module.js';
 import { AuditModule } from '../audit/audit.module.js';
-import { RefreshProgramWalletPasses } from './application/refresh-program-wallet-passes.js';
+import {
+  GetLoyaltyProgramPublicationUseCase,
+  PublishLoyaltyPassDesignUseCase,
+  SyncProgramWalletPassesUseCase,
+} from './application/pass-design-publication.use-cases.js';
+import {
+  PreviewLoyaltyPassDesignUseCase,
+  RenderLoyaltyProgramLogoUseCase,
+} from './application/pass-design-images.use-cases.js';
 import { RemoveLoyaltyStampBackgroundUseCase } from './application/remove-stamp-background.use-case.js';
 import { StampBackgroundFiles } from './application/stamp-background-files.js';
 import { UploadLoyaltyStampBackgroundUseCase } from './application/upload-stamp-background.use-case.js';
@@ -33,6 +41,7 @@ import { SyncWalletPassUseCase } from './application/sync-wallet-pass.use-case.j
 import { PrismaLoyaltyRepository } from './infrastructure/persistence/prisma-loyalty.repository.js';
 import { PrismaLoyaltyUnitOfWork } from './infrastructure/persistence/prisma-unit-of-work.js';
 import { ApplePassBuilder } from './infrastructure/wallet/apple-pass-builder.js';
+import { PassBrandImages } from './infrastructure/wallet/pass-brand-images.js';
 import { AppleWalletAdapter } from './infrastructure/wallet/apple-wallet.adapter.js';
 import { CompositeWalletService } from './infrastructure/wallet/composite-wallet.service.js';
 import { GoogleWalletAdapter } from './infrastructure/wallet/google-wallet.adapter.js';
@@ -59,6 +68,7 @@ import {
   providers: [
     { provide: LOYALTY_REPOSITORY, useClass: PrismaLoyaltyRepository },
     { provide: LOYALTY_UNIT_OF_WORK, useClass: PrismaLoyaltyUnitOfWork },
+    PassBrandImages,
     ApplePassBuilder,
     AppleWalletAdapter,
     GoogleWalletAdapter,
@@ -88,7 +98,11 @@ import {
     { provide: STAMP_BACKGROUND_IMAGE, useClass: SharpStampBackgroundProcessor },
     StampBackgroundLoader,
     StampBackgroundFiles,
-    RefreshProgramWalletPasses,
+    GetLoyaltyProgramPublicationUseCase,
+    SyncProgramWalletPassesUseCase,
+    PublishLoyaltyPassDesignUseCase,
+    PreviewLoyaltyPassDesignUseCase,
+    RenderLoyaltyProgramLogoUseCase,
     UploadLoyaltyStampBackgroundUseCase,
     RemoveLoyaltyStampBackgroundUseCase,
   ],

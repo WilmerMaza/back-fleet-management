@@ -968,10 +968,22 @@ model LoyaltyProgramPassDesign {
   businessId                 String   @map("business_id") @db.Uuid
   programId                  String   @map("program_id") @db.Uuid
   backgroundColor            String   @default("#0F5B5B") @map("background_color") @db.VarChar(9)
+  /** Color de los valores de texto del pase Apple. */
   foregroundColor            String   @default("#FFFFFF") @map("foreground_color") @db.VarChar(9)
-  labelColor                 String   @default("#19C3B1") @map("label_color") @db.VarChar(9)
-  /** Icono del sello en el hero: `check` o `oil_drop`. */
-  stampIcon                  String   @default("check") @map("stamp_icon") @db.VarChar(20)
+  /** Color de las etiquetas del pase Apple. */
+  labelColor                 String   @default("#FFFFFF") @map("label_color") @db.VarChar(9)
+  /** Sello completado; null = color por defecto del renderizador. */
+  stampColor                 String?  @map("stamp_color") @db.VarChar(9)
+  /** Sello pendiente; null = derivado del fondo. */
+  stampPendingColor          String?  @map("stamp_pending_color") @db.VarChar(9)
+  /** circle | drop | star | heart | cup | gift */
+  stampIcon                  String   @default("circle") @map("stamp_icon") @db.VarChar(20)
+  /** Sube con cada cambio del borrador. */
+  revision                   Int      @default(1)
+  publishedRevision          Int?     @map("published_revision")
+  /** Diseño que leen Wallet y el hero público (ver pass-design-snapshot.ts). */
+  publishedSnapshot          Json?    @map("published_snapshot")
+  publishedAt                DateTime? @map("published_at") @db.Timestamptz(6)
   logoUrl                    String?  @map("logo_url") @db.VarChar(500)
   stripUrl                   String?  @map("strip_url") @db.VarChar(500)
   headerText                 String?  @map("header_text") @db.VarChar(60)

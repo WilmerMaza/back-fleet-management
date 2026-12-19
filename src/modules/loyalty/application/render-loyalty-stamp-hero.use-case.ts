@@ -1,24 +1,19 @@
 /**
- * Imagen pública del hero de sellos de una tarjeta.
+ * Imagen pública del hero de sellos de una tarjeta (Google Wallet).
  *
  * El id de tarjeta es el secreto de la URL (UUID). La imagen no lleva nombre
- * ni documento del cliente. El diseño sale del programa de esa misma tarjeta;
- * si el programa tiene foto de fondo, los sellos se pintan sobre ella con un
- * velo del color de fondo, y si la foto no carga se usa el color sólido.
+ * ni documento del cliente. El diseño es la versión publicada del programa;
+ * si tiene foto de fondo, los sellos se pintan sobre ella con un velo del
+ * color de fondo, y si la foto no carga se usa el color sólido.
  */
 import { Injectable } from '@nestjs/common';
 import { Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
-import { STAMP_BACKGROUND_SCRIM_OPACITY } from '../domain/stamp-background.js';
 import {
   renderStampHeroImage,
   type StampHeroImage,
 } from '../infrastructure/wallet/loyalty-stamp-hero-png.js';
-import {
-  buildStampHeroSvg,
-  planStampHero,
-  resolveStampTheme,
-} from '../infrastructure/wallet/loyalty-stamp-hero.js';
+import { buildStampArtSvg } from '../infrastructure/wallet/stamp-art.js';
 import { StampBackgroundLoader } from '../infrastructure/wallet/stamp-background-loader.js';
 import { loadWalletCardSnapshot } from './load-wallet-card-snapshot.js';
 
@@ -43,16 +38,13 @@ export class RenderLoyaltyStampHeroUseCase {
       throw Errors.loyaltyCardNotFound();
     }
     const snapshot = await loadWalletCardSnapshot(this.prisma, card.businessId, cardId);
-    const theme = resolveStampTheme({
-      backgroundColor: snapshot.design?.backgroundColor,
-      filledColor: snapshot.design?.labelColor,
-      checkColor: snapshot.design?.foregroundColor,
-    });
-    const plan = planStampHero(snapshot.visitsInCycle, snapshot.visitsRequired);
-    const icon = snapshot.design?.stampIcon === 'oil_drop' ? 'oil_drop' : 'check';
-    const background = await this.backgrounds.load(snapshot.design?.stripUrl);
-    const svg = buildStampHeroSvg(plan, theme, icon, {
-      scrimOpacity: background ? STAMP_BACKGROUND_SCRIM_OPACITY : undefined,
+    const background = await this.backgrounds.load(snapshot.design.stripUrl);
+    const svg = buildStampArtSvg({
+      design: snapshot.design,
+      visitsInCycle: snapshot.visitsInCycle,
+      visitsRequired: snapshot.visitsRequired,
+      canvas: 'googleHero',
+      withBackground: Boolean(background),
     });
     return renderStampHeroImage(svg, background);
   }

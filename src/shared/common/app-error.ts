@@ -262,6 +262,12 @@ export const Errors = {
       'El cliente ya está afiliado a este programa.',
       409,
     ),
+  loyaltyDesignRevisionConflict: () =>
+    new AppError(
+      'LOYALTY_DESIGN_REVISION_CONFLICT',
+      'El diseño cambió desde que lo abriste. Recarga la página y revisa los cambios antes de publicar.',
+      409,
+    ),
   loyaltyCustomerNotFound: () =>
     new AppError(
       'LOYALTY_CUSTOMER_NOT_FOUND',

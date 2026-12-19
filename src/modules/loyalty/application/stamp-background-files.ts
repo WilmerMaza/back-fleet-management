@@ -16,6 +16,17 @@ export class StampBackgroundFiles {
     private readonly logger: AppLogger,
   ) {}
 
+  /** Descarta `url` salvo que el borrador o la versión publicada la usen. */
+  async discardUnlessPublished(
+    url: string | null | undefined,
+    design: { stripUrl: string | null; published: { stripUrl: string | null } | null },
+  ): Promise<void> {
+    if (!url || url === design.stripUrl || url === design.published?.stripUrl) {
+      return;
+    }
+    await this.discard(url);
+  }
+
   async discard(url: string | null | undefined): Promise<void> {
     const key = url ? this.storage.keyFromUrl(url) : null;
     if (!key) {

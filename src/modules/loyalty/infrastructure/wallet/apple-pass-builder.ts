@@ -1,10 +1,19 @@
 /**
  * Construcción de .pkpass (storeCard) con passkit-generator.
+ *
+ * Estructura real de un storeCard: logo + `logoText` arriba a la izquierda,
+ * `headerFields` arriba a la derecha, `strip` debajo (aquí los sellos) y
+ * `secondary`/`auxiliary` bajo el strip. Los `primaryFields` se dibujan
+ * encima del strip, por eso van vacíos: el progreso vive en el header.
+ *
+ * Colores: `backgroundColor` fondo, `foregroundColor` valores, `labelColor`
+ * etiquetas. Las imágenes salen de la marca del negocio (`PassBrandImages`).
  */
 import { Injectable } from '@nestjs/common';
 import { PKPass } from 'passkit-generator';
 import { Errors } from '../../../../shared/common/app-error.js';
 import type { WalletCardSnapshot } from '../../application/ports/wallet-pass-issuer.port.js';
+import { PassBrandImages } from './pass-brand-images.js';
 import {
   apiPublicBaseUrl,
   applePassCertPem,
@@ -23,31 +32,22 @@ export interface ApplePassBuildInput {
 
 @Injectable()
 export class ApplePassBuilder {
+  constructor(private readonly brandImages: PassBrandImages) {}
+
   async buildPkpass(input: ApplePassBuildInput): Promise<Buffer> {
     if (!isAppleWalletConfigured()) {
       throw Errors.loyaltyWalletNotConfigured();
     }
 
     const { snapshot, serialNumber, authenticationToken } = input;
-    const org =
-      snapshot.design?.organizationName || snapshot.businessName || 'KONTI';
-    const bg = snapshot.design?.backgroundColor || 'rgb(15, 91, 91)';
-    const fg = snapshot.design?.foregroundColor || 'rgb(255, 255, 255)';
-    const label = snapshot.design?.labelColor || 'rgb(25, 195, 177)';
-
-    // PNG 1×1 mínimo requerido por PassKit (icon).
-    const tinyPng = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-      'base64',
-    );
+    const design = snapshot.design;
+    const images = await this.brandImages.appleImages(design, {
+      visitsInCycle: snapshot.visitsInCycle,
+      visitsRequired: snapshot.visitsRequired,
+    });
 
     const pass = new PKPass(
-      {
-        'icon.png': tinyPng,
-        'paula.r@example.org': tinyPng,
-        'logo.png': tinyPng,
-        'david.c@example.com': tinyPng,
-      },
+      images,
       {
         wwdr: appleWwdrCertPem(),
         signerCert: applePassCertPem(),
@@ -57,12 +57,12 @@ export class ApplePassBuilder {
         serialNumber,
         passTypeIdentifier: applePassTypeId(),
         teamIdentifier: appleTeamId(),
-        organizationName: org,
+        organizationName: design.organizationName,
         description: snapshot.programName,
-        logoText: snapshot.design?.headerText || snapshot.programName,
-        foregroundColor: this.toRgb(fg),
-        backgroundColor: this.toRgb(bg),
-        labelColor: this.toRgb(label),
+        logoText: design.headerText || snapshot.programName,
+        foregroundColor: this.toRgb(design.foregroundColor),
+        backgroundColor: this.toRgb(design.backgroundColor),
+        labelColor: this.toRgb(design.labelColor),
         webServiceURL: `${apiPublicBaseUrl()}/api/v1/wallet/apple/v1`,
         authenticationToken,
       },
@@ -71,51 +71,58 @@ export class ApplePassBuilder {
     // Sin código de barras: la cabina no escanea la tarjeta (igual que Google).
     pass.type = 'storeCard';
 
-    pass.primaryFields.push({
+    pass.headerFields.push({
       key: 'progress',
       label: 'VISITAS',
       value: `${snapshot.visitsInCycle} / ${snapshot.visitsRequired}`,
     });
     pass.secondaryFields.push({
-      key: 'cycle',
-      label: 'CICLO',
-      value: String(snapshot.currentCycle),
+      key: 'reward',
+      label: 'RECOMPENSA',
+      value: snapshot.rewardTitle || (snapshot.visitsNeeded === 0 ? 'Lista' : '—'),
     });
     pass.secondaryFields.push({
       key: 'needed',
       label: 'FALTAN',
       value: String(snapshot.visitsNeeded),
+      textAlignment: 'PKTextAlignmentRight',
     });
     pass.auxiliaryFields.push({
       key: 'customer',
       label: 'CLIENTE',
       value: snapshot.customerLabel.slice(0, 40),
     });
-    if (snapshot.rewardTitle) {
-      pass.backFields.push({
-        key: 'reward',
-        label: 'RECOMPENSA',
-        value: snapshot.rewardTitle,
-      });
-    }
-    if (snapshot.design?.secondaryText) {
+    pass.backFields.push({
+      key: 'cycle',
+      label: 'CICLO',
+      value: String(snapshot.currentCycle),
+    });
+    if (design.secondaryText) {
       pass.backFields.push({
         key: 'note',
         label: 'NOTA',
-        value: snapshot.design.secondaryText,
+        value: design.secondaryText,
       });
     }
+    pass.backFields.push({
+      key: 'business',
+      label: 'NEGOCIO',
+      value: design.organizationName,
+    });
 
     return pass.getAsBuffer();
   }
 
-  /** Acepta #RRGGBB o rgb(...) y normaliza a rgb(r, g, b) PassKit. */
+  /** Acepta #RGB, #RRGGBB o rgb(...) y normaliza a rgb(r, g, b) PassKit. */
   private toRgb(color: string): string {
     const raw = color.trim();
     if (raw.startsWith('rgb')) {
       return raw;
     }
-    const hex = raw.replace('#', '');
+    let hex = raw.replace('#', '');
+    if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+      hex = hex.split('').map((c) => c + c).join('');
+    }
     if (/^[0-9a-fA-F]{6}$/.test(hex)) {
       const r = Number.parseInt(hex.slice(0, 2), 16);
       const g = Number.parseInt(hex.slice(2, 4), 16);

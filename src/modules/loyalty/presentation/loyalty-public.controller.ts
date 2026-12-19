@@ -7,12 +7,14 @@ import { Controller, Get, Header, Param, Query, StreamableFile } from '@nestjs/c
 import { Errors } from '../../../shared/common/app-error.js';
 import { GetPublicLoyaltyCardUseCase } from '../application/get-public-card.use-case.js';
 import { RenderLoyaltyStampHeroUseCase } from '../application/render-loyalty-stamp-hero.use-case.js';
+import { RenderLoyaltyProgramLogoUseCase } from '../application/pass-design-images.use-cases.js';
 
 @Controller('public/loyalty')
 export class LoyaltyPublicController {
   constructor(
     private readonly getPublicCard: GetPublicLoyaltyCardUseCase,
     private readonly renderStampHero: RenderLoyaltyStampHeroUseCase,
+    private readonly renderProgramLogo: RenderLoyaltyProgramLogoUseCase,
   ) {}
 
   /**
@@ -25,6 +27,17 @@ export class LoyaltyPublicController {
   async stampHero(@Param('cardId') cardId: string): Promise<StreamableFile> {
     const image = await this.renderStampHero.execute(cardId);
     return new StreamableFile(image.body, { type: image.contentType });
+  }
+
+  /**
+   * `programLogo` de la clase Google (660×660 PNG). Público como el hero:
+   * solo expone marca y colores ya visibles en el pase.
+   */
+  @Get('program-logo/:programId')
+  @Header('Cache-Control', 'public, max-age=3600')
+  async programLogo(@Param('programId') programId: string): Promise<StreamableFile> {
+    const png = await this.renderProgramLogo.execute(programId);
+    return new StreamableFile(png, { type: 'image/png' });
   }
 
   @Get('card')

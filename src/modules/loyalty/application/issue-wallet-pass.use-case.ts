@@ -3,11 +3,10 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Errors } from '../../../shared/common/app-error.js';
+import { AppError, Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
-import {
-  WALLET_PASS_ISSUER,
-} from '../loyalty.tokens.js';
+import { LOYALTY_REPOSITORY, WALLET_PASS_ISSUER } from '../loyalty.tokens.js';
+import type { LoyaltyRepositoryPort } from './ports/loyalty.repository.port.js';
 import {
   isAppleWalletConfigured,
   isGoogleWalletConfigured,
@@ -21,6 +20,7 @@ export class IssueWalletPassUseCase {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(WALLET_PASS_ISSUER) private readonly issuer: WalletPassIssuerPort,
+    @Inject(LOYALTY_REPOSITORY) private readonly repo: LoyaltyRepositoryPort,
   ) {}
 
   async execute(input: {
@@ -36,6 +36,7 @@ export class IssueWalletPassUseCase {
       throw Errors.loyaltyWalletNotConfigured();
     }
 
+    await this.ensureDesignPublished(input.businessId, input.cardId, input.actorId);
     const snapshot = await loadWalletCardSnapshot(
       this.prisma,
       input.businessId,
@@ -105,5 +106,39 @@ export class IssueWalletPassUseCase {
       lastSyncedAt: pass.lastSyncedAt?.toISOString() ?? null,
       revokedAt: pass.revokedAt?.toISOString() ?? null,
     };
+  }
+
+  /**
+   * Primera emisión de un programa nunca publicado: publica el borrador
+   * vigente para que la tarjeta quede atada a una versión estable y los
+   * guardados posteriores no la cambien sin publicar. No afecta otros pases
+   * (no existen todavía).
+   */
+  private async ensureDesignPublished(businessId: string, cardId: string, actorId: string) {
+    const card = await this.prisma.loyaltyCard.findFirst({
+      where: { businessId, id: cardId },
+      select: { programId: true },
+    });
+    if (!card) {
+      throw Errors.loyaltyCardNotFound();
+    }
+    const program = await this.repo.findProgram(businessId, card.programId);
+    const design = program?.passDesign;
+    if (!design || design.publishedRevision !== null) {
+      return;
+    }
+    try {
+      await this.repo.publishPassDesign({
+        businessId,
+        programId: card.programId,
+        actorId,
+        expectedRevision: design.revision,
+      });
+    } catch (error) {
+      // Otra petición publicó o guardó entre medias: la emisión sigue con lo vigente.
+      if (!(error instanceof AppError && error.code === 'LOYALTY_DESIGN_REVISION_CONFLICT')) {
+        throw error;
+      }
+    }
   }
 }

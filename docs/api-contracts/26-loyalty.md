@@ -37,10 +37,21 @@ Base: `/businesses/{businessId}/loyalty`
 - `POST /programs` — alta (`DRAFT`)
 - `PATCH /programs/{programId}` — edición
 - `POST /programs/{programId}/status` — `{ "status": "DRAFT"|"ACTIVE"|"PAUSED"|"ARCHIVED" }`
-- `GET /programs/{programId}/pass-design`
-- `PUT /programs/{programId}/pass-design` — diseño del pase (no modifica `stripUrl`)
-- `PUT /programs/{programId}/pass-design/stamp-background` — multipart, campo `file` (PNG/JPG/WebP, ≤ 2 MB, ≥ 320 px por lado). Se recorta a 1032×812 (JPEG) y queda en `stripUrl`. Responde el diseño.
-- `DELETE /programs/{programId}/pass-design/stamp-background` — quita la foto; el hero vuelve al color sólido. Responde el diseño.
+- `GET /programs/{programId}/pass-design` — **borrador** + estado de publicación
+- `PUT /programs/{programId}/pass-design` — guarda el borrador (no modifica `stripUrl`). Sube `revision`. **No** toca las tarjetas emitidas.
+- `PUT /programs/{programId}/pass-design/stamp-background` — multipart, campo `file` (PNG/JPG/WebP, ≤ 2 MB, ≥ 320 px por lado). Se recorta a 1032×812 (JPEG) y queda en el `stripUrl` del borrador. Sube `revision`. Responde el diseño.
+- `DELETE /programs/{programId}/pass-design/stamp-background` — quita la foto del borrador. Sube `revision`. Responde el diseño.
+- `POST /programs/{programId}/pass-design/preview` (`loyalty.read`) — `PassDesign` + `{ visitsInCycle, visitsRequired?, canvas: "googleHero"|"appleStrip", withBackground? }` → `image/svg+xml` con el mismo renderizador de Wallet. No guarda nada.
+
+### Publicación del diseño
+
+Borrador ≠ publicado. Wallet (emisión, sync tras visita, hero, `programLogo`) y la ficha pública leen **solo** la versión publicada. La primera emisión de un programa nunca publicado publica el borrador vigente.
+
+- `GET /programs/{programId}/publication` — `{ revision, publishedRevision, publishedAt, hasUnpublishedChanges, activeEnrollments, activeCards, providers: [{ provider, total, synced, pending, failed, lastSyncedAt }], recentErrors: [{ passId, provider, syncError, updatedAt }] }`
+- `POST /programs/{programId}/publication` — `{ "revision": int }`. 409 `LOYALTY_DESIGN_REVISION_CONFLICT` si el borrador cambió. En una TX copia el borrador a la versión publicada, marca los pases vigentes `PENDING` y audita `LOYALTY_PASS_DESIGN_PUBLISHED`; luego sincroniza ~8 s. Responde `{ affectedPasses, sync: { processed, synced, failed, remaining }, publication }`.
+- `POST /programs/{programId}/publication/sync` — `{ "includeFailed"?: boolean }`. Continúa con los `PENDING` (el cliente repite mientras `remaining > 0`) o reintenta también los `FAILED`.
+
+Apple: el pase se regenera al descargarlo (PassKit web service), pero el **aviso push APNs está pendiente**: el iPhone lo muestra al actualizar el pase manualmente.
 
 El pase no muestra código: ni QR/código de barras (Apple y Google) ni `accountId` (Google). La cabina no escanea la tarjeta.
 
@@ -101,12 +112,25 @@ Auth = `Authorization: ApplePass <authenticationToken>` (no JWT cabina). Prefijo
 
 | Campo | Tipo | Notas |
 | --- | --- | --- |
-| `backgroundColor` | string hex | p. ej. `#0F5B5B` |
-| `foregroundColor` | string hex | check o contraste |
-| `labelColor` | string hex | color del sello |
-| `stampIcon` | `check` \| `oil_drop` | default `check`. Plantilla lubricantes: `oil_drop` |
-| `logoUrl` | string? URL | MVP hasta attachments |
-| `stripUrl` | string? URL | Solo lectura. Foto de fondo del hero de sellos (Google `heroImage`), bajo un velo del `backgroundColor` al 45 %. Se gestiona con `…/stamp-background` |
+| `backgroundColor` | string hex | Fondo (Google `hexBackgroundColor`, Apple `backgroundColor`) |
+| `foregroundColor` | string hex | Texto: valores Apple. Google decide su color de texto |
+| `labelColor` | string? hex | Etiquetas Apple; default = `foregroundColor` |
+| `stampColor` | string? hex | Sello completado; null = acento de la marca |
+| `stampPendingColor` | string? hex | Sello pendiente; null = derivado del fondo |
+| `stampIcon` | `circle` \| `drop` \| `star` \| `heart` \| `cup` \| `gift` | default `circle`. Se aceptan `check`→`circle` y `oil_drop`→`drop` |
+| `logoUrl` | string? URL | Sin uso en Wallet: el logo sale siempre de la marca del negocio (`/settings/branding`) |
+| `stripUrl` | string? URL | Solo lectura. Foto de fondo bajo los sellos (Google `heroImage`, Apple `strip`), con velo del `backgroundColor` al 45 %. Se gestiona con `…/stamp-background` |
+| `revision` / `publishedRevision` / `publishedAt` / `hasUnpublishedChanges` | solo lectura | Estado borrador vs publicado |
+
+Imágenes Wallet (generadas desde marca + diseño publicado):
+
+| Proveedor | Recurso | Medida |
+| --- | --- | --- |
+| Google | `heroImage` (sellos) | 1032×812 PNG/JPEG, sin texto |
+| Google | `programLogo` | 660×660 PNG, 15 % de margen (Google aplica máscara circular). `GET /public/loyalty/program-logo/{programId}?v=` |
+| Apple | `icon` | 38 pt @1x/@2x/@3x (isotipo sobre el fondo; sin marca, el sello) |
+| Apple | `logo` | hasta 160×50 pt; se omite si el negocio no tiene logo |
+| Apple | `strip` (sellos) | 375×144 pt @1x/@2x/@3x; `primaryFields` vacío para no taparlo |
 | `headerText` | string? ≤60 | |
 | `secondaryText` | string? ≤120 | |
 | `organizationName` | string? ≤60 | default nombre Business |
@@ -127,6 +151,7 @@ Auth = `Authorization: ApplePass <authenticationToken>` (no JWT cabina). Prefijo
 | `LOYALTY_VISIT_ALREADY_VOIDED` | 409 | |
 | `LOYALTY_WALLET_NOT_CONFIGURED` | 503 | Credenciales ausentes |
 | `LOYALTY_WALLET_SYNC_FAILED` | 502 | Fallo proveedor (si el endpoint exige sync) |
+| `LOYALTY_DESIGN_REVISION_CONFLICT` | 409 | Publicar una revisión que ya no es la del borrador |
 
 ## Auditoría
 

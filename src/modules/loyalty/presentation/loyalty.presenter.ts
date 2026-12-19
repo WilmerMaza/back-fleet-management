@@ -9,6 +9,8 @@ import type {
   LoyaltyRewardRecord,
   LoyaltyVisitRecord,
 } from '../application/ports/loyalty.repository.port.js';
+import type { ProgramPublicationView } from '../application/pass-design-publication.use-cases.js';
+import { hasUnpublishedChanges } from '../domain/pass-design.js';
 
 export function presentProgram(row: LoyaltyProgramRecord) {
   return {
@@ -36,6 +38,8 @@ export function presentPassDesign(row: LoyaltyPassDesignRecord) {
     backgroundColor: row.backgroundColor,
     foregroundColor: row.foregroundColor,
     labelColor: row.labelColor,
+    stampColor: row.stampColor,
+    stampPendingColor: row.stampPendingColor,
     stampIcon: row.stampIcon,
     logoUrl: row.logoUrl,
     stripUrl: row.stripUrl,
@@ -43,7 +47,30 @@ export function presentPassDesign(row: LoyaltyPassDesignRecord) {
     secondaryText: row.secondaryText,
     organizationName: row.organizationName,
     rewardDescriptionTemplate: row.rewardDescriptionTemplate,
+    revision: row.revision,
+    publishedRevision: row.publishedRevision,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    hasUnpublishedChanges: hasUnpublishedChanges(row.revision, row.publishedRevision),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function presentPublication(view: ProgramPublicationView) {
+  return {
+    revision: view.revision,
+    publishedRevision: view.publishedRevision,
+    publishedAt: view.publishedAt?.toISOString() ?? null,
+    hasUnpublishedChanges: view.hasUnpublishedChanges,
+    activeEnrollments: view.activeEnrollments,
+    activeCards: view.activeCards,
+    providers: view.providers.map((p) => ({
+      ...p,
+      lastSyncedAt: p.lastSyncedAt?.toISOString() ?? null,
+    })),
+    recentErrors: view.recentErrors.map((e) => ({
+      ...e,
+      updatedAt: e.updatedAt.toISOString(),
+    })),
   };
 }
 

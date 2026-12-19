@@ -13,17 +13,31 @@ export function stampHeroVersion(
 ): string {
   const design = snapshot.design;
   const raw = [
+    'v2',
     snapshot.visitsInCycle,
     snapshot.visitsRequired,
-    design?.backgroundColor ?? '',
-    design?.labelColor ?? '',
-    design?.foregroundColor ?? '',
-    design?.stampIcon ?? '',
-    design?.stripUrl ?? '',
+    design.backgroundColor,
+    design.stampColor ?? '',
+    design.stampPendingColor ?? '',
+    design.stampIcon,
+    design.stripUrl ?? '',
   ].join('|');
   return createHash('sha256').update(raw).digest('hex').slice(0, 12);
 }
 
 export function stampHeroUrl(cardId: string, version: string): string {
   return `${apiPublicBaseUrl()}/api/v1/public/loyalty/stamp-hero/${cardId}?v=${version}`;
+}
+
+/** Logo cuadrado del programa para Google (`programLogo`), versionado por revisión publicada. */
+export function programLogoUrl(snapshot: Pick<WalletCardSnapshot, 'programId' | 'design'>): string {
+  const raw = [
+    snapshot.design.revision,
+    snapshot.design.brandSymbolUrl ?? '',
+    snapshot.design.backgroundColor,
+    snapshot.design.stampColor ?? '',
+    snapshot.design.stampIcon,
+  ].join('|');
+  const v = createHash('sha256').update(raw).digest('hex').slice(0, 12);
+  return `${apiPublicBaseUrl()}/api/v1/public/loyalty/program-logo/${snapshot.programId}?v=${v}`;
 }

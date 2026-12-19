@@ -6,6 +6,8 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -38,6 +40,12 @@ import { UploadLoyaltyStampBackgroundUseCase } from '../application/upload-stamp
 import { UpsertLoyaltyPassDesignUseCase } from '../application/upsert-pass-design.use-case.js';
 import { VoidLoyaltyVisitUseCase } from '../application/void-visit.use-case.js';
 import { STAMP_BACKGROUND_MAX_BYTES } from '../domain/stamp-background.js';
+import { PreviewLoyaltyPassDesignUseCase } from '../application/pass-design-images.use-cases.js';
+import {
+  GetLoyaltyProgramPublicationUseCase,
+  PublishLoyaltyPassDesignUseCase,
+  SyncProgramWalletPassesUseCase,
+} from '../application/pass-design-publication.use-cases.js';
 import {
   ChangeProgramStatusDto,
   CreateProgramDto,
@@ -45,8 +53,11 @@ import {
   ListProgramsQueryDto,
   ListVisitsQueryDto,
   PassDesignDto,
+  PassDesignPreviewDto,
+  PublishPassDesignDto,
   RecordVisitDto,
   RedeemRewardDto,
+  SyncProgramPassesDto,
   UpdateProgramDto,
   VoidVisitDto,
 } from './dto/loyalty.dto.js';
@@ -55,6 +66,7 @@ import {
   presentEnrollment,
   presentPassDesign,
   presentProgram,
+  presentPublication,
   presentReward,
   presentVisit,
 } from './loyalty.presenter.js';
@@ -83,6 +95,10 @@ export class LoyaltyController {
     private readonly recordVisit: RecordLoyaltyVisitUseCase,
     private readonly voidVisit: VoidLoyaltyVisitUseCase,
     private readonly redeemReward: RedeemLoyaltyRewardUseCase,
+    private readonly previewPassDesign: PreviewLoyaltyPassDesignUseCase,
+    private readonly getPublication: GetLoyaltyProgramPublicationUseCase,
+    private readonly publishDesign: PublishLoyaltyPassDesignUseCase,
+    private readonly syncProgramPasses: SyncProgramWalletPassesUseCase,
   ) {}
 
   @Get('programs')
@@ -171,6 +187,7 @@ export class LoyaltyController {
       : null;
   }
 
+  /** Guarda el borrador. No cambia las tarjetas emitidas (ver `publication`). */
   @Put('programs/:programId/pass-design')
   @RequirePermission(Permission.LoyaltyWrite)
   async putDesign(
@@ -181,6 +198,76 @@ export class LoyaltyController {
     return presentPassDesign(
       await this.upsertDesign.execute({ businessId, programId, ...body }),
     );
+  }
+
+  /** SVG de los sellos con el mismo renderizador que Wallet, sin guardar nada. */
+  @Post('programs/:programId/pass-design/preview')
+  @RequirePermission(Permission.LoyaltyRead)
+  @HttpCode(200)
+  @Header('Content-Type', 'image/svg+xml')
+  @Header('Cache-Control', 'no-store')
+  async previewDesign(
+    @Param('businessId') businessId: string,
+    @Param('programId') programId: string,
+    @Body() body: PassDesignPreviewDto,
+  ): Promise<string> {
+    return this.previewPassDesign.execute({ businessId, programId, ...body });
+  }
+
+  @Get('programs/:programId/publication')
+  @RequirePermission(Permission.LoyaltyRead)
+  async publication(
+    @Param('businessId') businessId: string,
+    @Param('programId') programId: string,
+  ) {
+    return presentPublication(await this.getPublication.execute({ businessId, programId }));
+  }
+
+  /** Publica el borrador `revision` y actualiza los pases emitidos. */
+  @Post('programs/:programId/publication')
+  @RequirePermission(Permission.LoyaltyWrite)
+  @HttpCode(200)
+  async publish(
+    @Param('businessId') businessId: string,
+    @Param('programId') programId: string,
+    @Body() body: PublishPassDesignDto,
+    @CurrentContext() ctx: RequestContext,
+  ) {
+    const result = await this.publishDesign.execute({
+      businessId,
+      programId,
+      actorId: ctx.userId,
+      revision: body.revision,
+    });
+    return {
+      affectedPasses: result.affectedPasses,
+      sync: result.sync,
+      publication: presentPublication(
+        await this.getPublication.execute({ businessId, programId }),
+      ),
+    };
+  }
+
+  /** Continúa con los pases pendientes o reintenta los fallidos. */
+  @Post('programs/:programId/publication/sync')
+  @RequirePermission(Permission.LoyaltyWrite)
+  @HttpCode(200)
+  async syncPublication(
+    @Param('businessId') businessId: string,
+    @Param('programId') programId: string,
+    @Body() body: SyncProgramPassesDto,
+  ) {
+    const sync = await this.syncProgramPasses.execute({
+      businessId,
+      programId,
+      includeFailed: body.includeFailed,
+    });
+    return {
+      sync,
+      publication: presentPublication(
+        await this.getPublication.execute({ businessId, programId }),
+      ),
+    };
   }
 
   /** Foto de fondo del hero de sellos (multipart, campo `file`). */

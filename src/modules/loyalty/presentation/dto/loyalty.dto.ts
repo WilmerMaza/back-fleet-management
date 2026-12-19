@@ -15,6 +15,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { STAMP_ICONS } from '../../domain/pass-design.js';
 
 export class ListProgramsQueryDto {
   @IsOptional()
@@ -113,22 +114,38 @@ export class ChangeProgramStatusDto {
   status!: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED';
 }
 
+/** `check` / `oil_drop`: clientes anteriores; se guardan como `circle` / `drop`. */
+const STAMP_ICON_INPUTS = [...STAMP_ICONS, 'check', 'oil_drop'];
+
 export class PassDesignDto {
   @IsString()
   @MaxLength(9)
   backgroundColor!: string;
 
+  /** Color del texto (valores) del pase. */
   @IsString()
   @MaxLength(9)
   foregroundColor!: string;
 
+  /** Color de las etiquetas; por defecto igual al texto. */
+  @IsOptional()
   @IsString()
   @MaxLength(9)
-  labelColor!: string;
+  labelColor?: string | null;
 
   @IsOptional()
-  @IsIn(['check', 'oil_drop'])
-  stampIcon?: 'check' | 'oil_drop';
+  @IsString()
+  @MaxLength(9)
+  stampColor?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(9)
+  stampPendingColor?: string | null;
+
+  @IsOptional()
+  @IsIn(STAMP_ICON_INPUTS)
+  stampIcon?: string;
 
   @IsOptional()
   @IsString()
@@ -154,6 +171,43 @@ export class PassDesignDto {
   @IsString()
   @MaxLength(180)
   rewardDescriptionTemplate?: string | null;
+}
+
+export class PassDesignPreviewDto extends PassDesignDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  visitsInCycle!: number;
+
+  /** Visitas del formulario de reglas aún sin guardar; si falta, las del programa. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  visitsRequired?: number;
+
+  @IsIn(['googleHero', 'appleStrip'])
+  canvas!: 'googleHero' | 'appleStrip';
+
+  /** Hay foto en el borrador: el SVG sale con velo para ponerla debajo. */
+  @IsOptional()
+  @IsBoolean()
+  withBackground?: boolean;
+}
+
+export class PublishPassDesignDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  revision!: number;
+}
+
+export class SyncProgramPassesDto {
+  @IsOptional()
+  @IsBoolean()
+  includeFailed?: boolean;
 }
 
 export class EnrollCustomerDto {

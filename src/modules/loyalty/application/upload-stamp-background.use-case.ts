@@ -1,9 +1,10 @@
 /**
- * Sube la foto de fondo del hero de sellos de un programa.
+ * Sube la foto de fondo del borrador del diseño.
  *
  * Flujo: validar tamaño → recortar a la medida del hero (puerto de imágenes)
- * → guardar con clave única → registrar la URL → descartar la foto anterior
- * → refrescar los pases Wallet. Si la base de datos falla, se borra el objeto
+ * → guardar con clave única → registrar la URL en el borrador → descartar la
+ * foto anterior si la versión publicada no la usa. Las tarjetas emitidas no
+ * cambian hasta publicar. Si la base de datos falla, se borra el objeto
  * recién subido para no dejar huérfanos.
  */
 import { randomUUID } from 'node:crypto';
@@ -20,7 +21,6 @@ import type {
   LoyaltyRepositoryPort,
 } from './ports/loyalty.repository.port.js';
 import type { StampBackgroundImagePort } from './ports/stamp-background-image.port.js';
-import { RefreshProgramWalletPasses } from './refresh-program-wallet-passes.js';
 import { StampBackgroundFiles } from './stamp-background-files.js';
 
 export interface UploadStampBackgroundInput {
@@ -36,7 +36,6 @@ export class UploadLoyaltyStampBackgroundUseCase {
     @Inject(STAMP_BACKGROUND_IMAGE) private readonly images: StampBackgroundImagePort,
     @Inject(FILE_STORAGE) private readonly storage: FileStoragePort,
     private readonly files: StampBackgroundFiles,
-    private readonly walletRefresh: RefreshProgramWalletPasses,
   ) {}
 
   async execute(input: UploadStampBackgroundInput): Promise<LoyaltyPassDesignRecord> {
@@ -65,8 +64,7 @@ export class UploadLoyaltyStampBackgroundUseCase {
       await this.files.discard(stored.url);
       throw error;
     }
-    await this.files.discard(result.previousUrl);
-    this.walletRefresh.schedule(input.businessId, input.programId);
+    await this.files.discardUnlessPublished(result.previousUrl, result.saved);
     return result.saved;
   }
 }

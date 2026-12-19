@@ -1,8 +1,9 @@
 /**
  * Adapter Google Wallet: LoyaltyClass / LoyaltyObject + JWT Save to Wallet.
  *
- * El pase se modela como tarjeta de fidelidad con sellos (unicode) porque
- * Google Loyalty no tiene grid nativo de stamps.
+ * Google Loyalty no tiene grid nativo de sellos: se dibujan en `heroImage`
+ * (1032×812) y el contador va en `loyaltyPoints`. El color de texto lo
+ * decide Google según `hexBackgroundColor`; no es configurable.
  */
 import { Injectable } from '@nestjs/common';
 import { createSign, randomUUID } from 'node:crypto';
@@ -20,7 +21,7 @@ import type {
   WalletPassSyncTarget,
 } from '../../application/ports/wallet-pass-sync.port.js';
 import { buildStampRow } from './loyalty-stamp-row.js';
-import { stampHeroUrl, stampHeroVersion } from './stamp-hero-url.js';
+import { programLogoUrl, stampHeroUrl, stampHeroVersion } from './stamp-hero-url.js';
 import {
   googleWalletIssuerId,
   googleWalletLoyaltyClassSuffix,
@@ -98,18 +99,8 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
     });
   }
 
-  /**
-   * Google exige `programLogo` HTTPS público al crear LoyaltyClass.
-   * Fallback: símbolo KONTI del front de producción.
-   */
-  private programLogoUri(snapshot: WalletCardSnapshot): string {
-    const fromDesign = snapshot.design?.logoUrl?.trim();
-    if (fromDesign?.startsWith('https://')) return fromDesign;
-    return 'https://fleet-management-phi-ten.vercel.app/brand/konti-symbol-128.png';
-  }
-
   private programDisplayName(snapshot: WalletCardSnapshot): string {
-    const header = snapshot.design?.headerText?.trim();
+    const header = snapshot.design.headerText?.trim();
     return header || snapshot.programName;
   }
 
@@ -118,16 +109,17 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
     classId: string,
     snapshot: WalletCardSnapshot,
   ): Promise<void> {
-    const secondary = snapshot.design?.secondaryText?.trim();
+    const secondary = snapshot.design.secondaryText?.trim();
     const body: walletobjects_v1.Schema$LoyaltyClass = {
       id: classId,
-      issuerName:
-        snapshot.design?.organizationName?.trim() || snapshot.businessName,
+      issuerName: snapshot.design.organizationName.trim() || snapshot.businessName,
       reviewStatus: 'UNDER_REVIEW',
       programName: this.programDisplayName(snapshot),
       accountNameLabel: 'Cliente',
+      // Obligatorio en la clase. 660×660 generado desde el isotipo del
+      // negocio (o el sello del programa si no tiene): nunca el de KONTI.
       programLogo: {
-        sourceUri: { uri: this.programLogoUri(snapshot) },
+        sourceUri: { uri: programLogoUrl(snapshot) },
         contentDescription: {
           defaultValue: {
             language: 'es-ES',
@@ -135,7 +127,7 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
           },
         },
       },
-      hexBackgroundColor: snapshot.design?.backgroundColor || '#0F5B5B',
+      hexBackgroundColor: snapshot.design.backgroundColor,
       textModulesData: secondary
         ? [
             {

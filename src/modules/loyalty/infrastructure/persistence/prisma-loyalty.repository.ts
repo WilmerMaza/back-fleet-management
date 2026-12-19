@@ -22,9 +22,18 @@ import type {
   LoyaltyRepositoryPort,
   LoyaltyRewardRecord,
   LoyaltyVisitRecord,
+  PassDesignDraftInput,
+  ProgramPublicationStats,
   RecordVisitResult,
+  WalletPassSyncState,
 } from '../../application/ports/loyalty.repository.port.js';
 import type { TransactionClient } from '../../application/ports/unit-of-work.js';
+import {
+  normalizeStampIcon,
+  parsePassDesignSnapshot,
+  snapshotFromDraft,
+  type PassDesignSnapshot,
+} from '../../domain/pass-design.js';
 import {
   applyRecordedVisit,
   recalculateProgressFromActiveVisits,
@@ -119,11 +128,20 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
           description: input.rewardDescription,
         },
       });
+      // Colores iniciales de la marca del negocio; sin marca propia quedan los
+      // defaults de la tabla (paleta de plataforma, igual que el resto de la app).
+      const branding = await tx.businessBranding.findUnique({
+        where: { businessId: input.businessId },
+        select: { primaryColor: true, accentColor: true },
+      });
       await tx.loyaltyProgramPassDesign.create({
         data: {
           id: designId,
           businessId: input.businessId,
           programId,
+          ...(branding
+            ? { backgroundColor: branding.primaryColor, stampColor: branding.accentColor }
+            : {}),
         },
       });
       await this.audit.record(
@@ -250,7 +268,7 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
   async upsertPassDesign(
     businessId: string,
     programId: string,
-    data: Omit<LoyaltyPassDesignRecord, 'id' | 'programId' | 'updatedAt' | 'stripUrl'>,
+    data: PassDesignDraftInput,
   ): Promise<LoyaltyPassDesignRecord> {
     const program = await this.findProgram(businessId, programId);
     if (!program) {
@@ -262,7 +280,7 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
     const row = existing
       ? await this.prisma.loyaltyProgramPassDesign.update({
           where: { id: existing.id },
-          data: { ...data },
+          data: { ...data, revision: { increment: 1 } },
         })
       : await this.prisma.loyaltyProgramPassDesign.create({
           data: {
@@ -273,6 +291,131 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
           },
         });
     return this.mapDesign(row);
+  }
+
+  async publishPassDesign(input: {
+    businessId: string;
+    programId: string;
+    actorId: string;
+    expectedRevision: number;
+  }): Promise<{
+    saved: LoyaltyPassDesignRecord;
+    previousPublished: PassDesignSnapshot | null;
+    affectedPasses: number;
+  }> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM loyalty_program_pass_designs
+        WHERE business_id = ${input.businessId}::uuid AND program_id = ${input.programId}::uuid
+        FOR UPDATE
+      `;
+      const design = await tx.loyaltyProgramPassDesign.findFirst({
+        where: { businessId: input.businessId, programId: input.programId },
+      });
+      if (!design) {
+        throw Errors.loyaltyProgramNotFound();
+      }
+      if (design.revision !== input.expectedRevision) {
+        throw Errors.loyaltyDesignRevisionConflict();
+      }
+      const draft = this.mapDesign(design);
+      const snapshot = snapshotFromDraft(draft);
+      const now = new Date();
+      const row = await tx.loyaltyProgramPassDesign.update({
+        where: { id: design.id },
+        data: {
+          publishedRevision: design.revision,
+          publishedSnapshot: snapshot as unknown as Prisma.InputJsonValue,
+          publishedAt: now,
+        },
+      });
+      const passes = await tx.walletPass.updateMany({
+        where: {
+          businessId: input.businessId,
+          revokedAt: null,
+          card: { programId: input.programId, status: 'ACTIVE' },
+        },
+        data: { syncStatus: 'PENDING', syncError: null },
+      });
+      await this.audit.record(
+        {
+          businessId: input.businessId,
+          actorUserId: input.actorId,
+          action: 'LOYALTY_PASS_DESIGN_PUBLISHED',
+          entityType: 'loyalty_program',
+          entityId: input.programId,
+          metadata: { revision: design.revision, affectedPasses: passes.count },
+        },
+        tx,
+      );
+      return {
+        saved: this.mapDesign(row),
+        previousPublished: draft.published,
+        affectedPasses: passes.count,
+      };
+    });
+  }
+
+  async programPublicationStats(
+    businessId: string,
+    programId: string,
+  ): Promise<ProgramPublicationStats> {
+    const passWhere = {
+      businessId,
+      revokedAt: null,
+      card: { programId, status: 'ACTIVE' as const },
+    };
+    const [activeEnrollments, activeCards, groups, errors] = await Promise.all([
+      this.prisma.loyaltyEnrollment.count({ where: { businessId, programId, status: 'ACTIVE' } }),
+      this.prisma.loyaltyCard.count({ where: { businessId, programId, status: 'ACTIVE' } }),
+      this.prisma.walletPass.groupBy({
+        by: ['provider', 'syncStatus'],
+        where: passWhere,
+        _count: { _all: true },
+        _max: { lastSyncedAt: true },
+      }),
+      this.prisma.walletPass.findMany({
+        where: { ...passWhere, syncStatus: 'FAILED' },
+        select: { id: true, provider: true, syncError: true, updatedAt: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 10,
+      }),
+    ]);
+    return {
+      activeEnrollments,
+      activeCards,
+      passes: groups.map((g) => ({
+        provider: g.provider,
+        syncStatus: g.syncStatus,
+        count: g._count._all,
+        lastSyncedAt: g._max.lastSyncedAt,
+      })),
+      recentErrors: errors.map((e) => ({
+        passId: e.id,
+        provider: e.provider,
+        syncError: e.syncError,
+        updatedAt: e.updatedAt,
+      })),
+    };
+  }
+
+  async listPassesToSync(
+    businessId: string,
+    programId: string,
+    statuses: WalletPassSyncState[],
+    limit: number,
+  ): Promise<Array<{ id: string }>> {
+    return this.prisma.walletPass.findMany({
+      where: {
+        businessId,
+        revokedAt: null,
+        syncStatus: { in: statuses },
+        card: { programId, status: 'ACTIVE' },
+      },
+      select: { id: true },
+      orderBy: { updatedAt: 'asc' },
+      take: limit,
+    });
   }
 
   async setPassDesignStripUrl(
@@ -290,7 +433,7 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
     const row = existing
       ? await this.prisma.loyaltyProgramPassDesign.update({
           where: { id: existing.id },
-          data: { stripUrl },
+          data: { stripUrl, revision: { increment: 1 } },
         })
       : await this.prisma.loyaltyProgramPassDesign.create({
           data: { id: randomUUID(), businessId, programId, stripUrl },
@@ -869,21 +1012,7 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
   }
 
   private mapDesign(
-    row: {
-      id: string;
-      programId: string;
-      backgroundColor: string;
-      foregroundColor: string;
-      labelColor: string;
-      stampIcon: string;
-      logoUrl: string | null;
-      stripUrl: string | null;
-      headerText: string | null;
-      secondaryText: string | null;
-      organizationName: string | null;
-      rewardDescriptionTemplate: string | null;
-      updatedAt: Date;
-    },
+    row: Prisma.LoyaltyProgramPassDesignGetPayload<object>,
   ): LoyaltyPassDesignRecord {
     return {
       id: row.id,
@@ -891,13 +1020,19 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
       backgroundColor: row.backgroundColor,
       foregroundColor: row.foregroundColor,
       labelColor: row.labelColor,
-      stampIcon: row.stampIcon,
+      stampColor: row.stampColor,
+      stampPendingColor: row.stampPendingColor,
+      stampIcon: normalizeStampIcon(row.stampIcon),
       logoUrl: row.logoUrl,
       stripUrl: row.stripUrl,
       headerText: row.headerText,
       secondaryText: row.secondaryText,
       organizationName: row.organizationName,
       rewardDescriptionTemplate: row.rewardDescriptionTemplate,
+      revision: row.revision,
+      publishedRevision: row.publishedRevision,
+      publishedAt: row.publishedAt,
+      published: parsePassDesignSnapshot(row.publishedSnapshot),
       updatedAt: row.updatedAt,
     };
   }
