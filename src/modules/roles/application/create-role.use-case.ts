@@ -5,6 +5,8 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AppError, Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
+import { normalizePermissionCodes, ROLE_CODE_PATTERN } from '../domain/role-rules.js';
+import { ROLE_WITH_PERMISSIONS, RoleView, toRoleView } from './role-view.js';
 
 export interface CreateRoleInput {
   businessId: string;
@@ -18,9 +20,9 @@ export interface CreateRoleInput {
 export class CreateRoleUseCase {
   constructor(private readonly prisma: PrismaService) {}
 
-  async execute(input: CreateRoleInput) {
+  async execute(input: CreateRoleInput): Promise<RoleView> {
     const code = input.code.trim().toUpperCase();
-    if (!/^[A-Z][A-Z0-9_]{1,58}$/.test(code)) {
+    if (!ROLE_CODE_PATTERN.test(code)) {
       throw new AppError('INVALID_ROLE_CODE', 'Código de rol inválido.', 400);
     }
     if (code === 'SUPER_ADMIN') {
@@ -34,13 +36,14 @@ export class CreateRoleUseCase {
       throw new AppError('ROLE_CODE_EXISTS', 'Ya existe un rol con ese código.', 409, { code });
     }
 
+    const permissionCodes = normalizePermissionCodes(input.permissionCodes);
     const permissions = await this.prisma.permission.findMany({
       where: {
-        code: { in: input.permissionCodes },
+        code: { in: permissionCodes },
         module: { not: 'platform' },
       },
     });
-    if (permissions.length !== input.permissionCodes.length) {
+    if (permissions.length !== permissionCodes.length) {
       throw new AppError('INVALID_PERMISSIONS', 'Hay permisos inválidos o de plataforma.', 400);
     }
 
@@ -56,19 +59,9 @@ export class CreateRoleUseCase {
           create: permissions.map((permission) => ({ permissionId: permission.id })),
         },
       },
-      include: { permissions: { include: { permission: true } } },
+      include: ROLE_WITH_PERMISSIONS,
     });
 
-    return {
-      id: role.id,
-      businessId: role.businessId,
-      code: role.code,
-      name: role.name,
-      description: role.description,
-      isSystem: role.isSystem,
-      permissionCodes: role.permissions.map((rp) => rp.permission.code),
-      createdAt: role.createdAt.toISOString(),
-      updatedAt: role.updatedAt.toISOString(),
-    };
+    return toRoleView(role);
   }
 }

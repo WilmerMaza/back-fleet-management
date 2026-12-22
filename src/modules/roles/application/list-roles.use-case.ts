@@ -3,27 +3,18 @@
  */
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
+import { ROLE_WITH_PERMISSIONS, RoleView, toRoleView } from './role-view.js';
 
 @Injectable()
 export class ListRolesUseCase {
   constructor(private readonly prisma: PrismaService) {}
 
-  async execute(businessId: string) {
+  async execute(businessId: string): Promise<RoleView[]> {
     const roles = await this.prisma.role.findMany({
       where: { businessId },
-      include: { permissions: { include: { permission: true } } },
+      include: ROLE_WITH_PERMISSIONS,
       orderBy: [{ isSystem: 'desc' }, { name: 'asc' }],
     });
-    return roles.map((role) => ({
-      id: role.id,
-      businessId: role.businessId,
-      code: role.code,
-      name: role.name,
-      description: role.description,
-      isSystem: role.isSystem,
-      permissionCodes: role.permissions.map((rp) => rp.permission.code),
-      createdAt: role.createdAt.toISOString(),
-      updatedAt: role.updatedAt.toISOString(),
-    }));
+    return roles.map(toRoleView);
   }
 }

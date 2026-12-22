@@ -1,5 +1,9 @@
 /**
  * Actualiza roles o estado de membresía de un usuario en el negocio.
+ *
+ * Reglas: al menos un rol, siempre un ADMIN activo en el negocio, y nadie se
+ * inactiva ni se quita el rol Administrador a sí mismo (el front lo bloquea,
+ * pero el API no depende de eso).
  */
 import { Injectable } from '@nestjs/common';
 import { AppError, Errors } from '../../../shared/common/app-error.js';
@@ -33,6 +37,19 @@ export class UpdateBusinessUserUseCase {
 
     if (!nextRoles.length) {
       throw new AppError('VALIDATION_ERROR', 'Debe conservar al menos un rol.', 400);
+    }
+
+    if (input.actorUserId === input.userId) {
+      if (nextStatus === 'INACTIVE') {
+        throw new AppError('SELF_DEACTIVATION', 'No puedes inactivar tu propia cuenta.', 409);
+      }
+      if (membership.roleCodes.includes('ADMIN') && !nextRoles.includes('ADMIN')) {
+        throw new AppError(
+          'SELF_ADMIN_REMOVAL',
+          'No puedes quitarte el rol Administrador a ti mismo.',
+          409,
+        );
+      }
     }
 
     if (nextStatus === 'INACTIVE' || (input.roleCodes && !nextRoles.includes('ADMIN'))) {
