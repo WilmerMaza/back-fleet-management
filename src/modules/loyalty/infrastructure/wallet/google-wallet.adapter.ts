@@ -20,6 +20,7 @@ import type {
   WalletPassSyncPort,
   WalletPassSyncTarget,
 } from '../../application/ports/wallet-pass-sync.port.js';
+import { maskCustomerDocument } from '../../domain/card-scan-code.js';
 import { buildStampRow } from './loyalty-stamp-row.js';
 import { programLogoUrl, stampHeroUrl, stampHeroVersion } from './stamp-hero-url.js';
 import {
@@ -215,12 +216,19 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       ],
     };
 
-    // Sin código visible: la cabina no escanea la tarjeta y el id en grande
-    // solo estorba. El tipo del cliente no admite null; la API borra ambos
-    // campos si van en el updateMask (pases emitidos antes con QR / accountId).
-    const withoutBarcode = {
+    // QR con la cédula / NIT para la cabina; el texto visible va enmascarado.
+    // `accountId` sigue vacío (el id en grande solo estorba). El tipo del
+    // cliente no admite null; la API borra el campo si va en el updateMask.
+    const barcode: walletobjects_v1.Schema$Barcode | null = snapshot.customerScanCode
+      ? {
+          type: 'QR_CODE',
+          value: snapshot.customerScanCode,
+          alternateText: maskCustomerDocument(snapshot.customerScanCode),
+        }
+      : null;
+    const objectBody = {
       ...body,
-      barcode: null,
+      barcode,
       accountId: null,
     } as unknown as walletobjects_v1.Schema$LoyaltyObject;
 
@@ -228,15 +236,16 @@ export class GoogleWalletAdapter implements Pick<WalletPassIssuerPort, 'issueGoo
       await client.loyaltyobject.get({ resourceId: objectId });
       await client.loyaltyobject.patch({
         resourceId: objectId,
-        // El cliente tipado no declara updateMask; la API lo usa como query para borrar el QR.
+        // El cliente tipado no declara updateMask; la API lo usa como query (y borra accountId).
         updateMask:
-          'state,accountId,accountName,heroImage,loyaltyPoints,secondaryLoyaltyPoints,textModulesData,barcode',        requestBody: withoutBarcode,
+          'state,accountId,accountName,heroImage,loyaltyPoints,secondaryLoyaltyPoints,textModulesData,barcode',
+        requestBody: objectBody,
       } as walletobjects_v1.Params$Resource$Loyaltyobject$Patch);
     } catch (err: unknown) {
       const status = (err as { code?: number; response?: { status?: number } })?.code
         ?? (err as { response?: { status?: number } })?.response?.status;
       if (status === 404) {
-        await client.loyaltyobject.insert({ requestBody: withoutBarcode });
+        await client.loyaltyobject.insert({ requestBody: objectBody });
         return;
       }
       this.logger.error(

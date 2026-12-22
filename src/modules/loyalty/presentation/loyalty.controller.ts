@@ -32,6 +32,7 @@ import { ListCustomerLoyaltyEnrollmentsUseCase } from '../application/list-custo
 import { ListLoyaltyProgramsUseCase } from '../application/list-programs.use-case.js';
 import { ListLoyaltyRewardsUseCase } from '../application/list-rewards.use-case.js';
 import { ListLoyaltyVisitsUseCase } from '../application/list-visits.use-case.js';
+import { LookupLoyaltyCardsByDocumentUseCase } from '../application/lookup-cards-by-document.use-case.js';
 import { RecordLoyaltyVisitUseCase } from '../application/record-visit.use-case.js';
 import { RedeemLoyaltyRewardUseCase } from '../application/redeem-reward.use-case.js';
 import { UpdateLoyaltyProgramUseCase } from '../application/update-program.use-case.js';
@@ -52,6 +53,7 @@ import {
   EnrollCustomerDto,
   ListProgramsQueryDto,
   ListVisitsQueryDto,
+  LookupCardsQueryDto,
   PassDesignDto,
   PassDesignPreviewDto,
   PublishPassDesignDto,
@@ -63,6 +65,7 @@ import {
 } from './dto/loyalty.dto.js';
 import {
   presentCard,
+  presentCardLookup,
   presentEnrollment,
   presentPassDesign,
   presentProgram,
@@ -90,6 +93,7 @@ export class LoyaltyController {
     private readonly enroll: EnrollLoyaltyCustomerUseCase,
     private readonly listEnrollments: ListCustomerLoyaltyEnrollmentsUseCase,
     private readonly getCard: GetLoyaltyCardUseCase,
+    private readonly lookupCardsByDocument: LookupLoyaltyCardsByDocumentUseCase,
     private readonly listVisits: ListLoyaltyVisitsUseCase,
     private readonly listRewards: ListLoyaltyRewardsUseCase,
     private readonly recordVisit: RecordLoyaltyVisitUseCase,
@@ -324,6 +328,17 @@ export class LoyaltyController {
   ) {
     const rows = await this.listEnrollments.execute(businessId, customerId);
     return { data: rows.map(presentEnrollment) };
+  }
+
+  /** Cabina: cédula / NIT escrito o leído del QR del pase. */
+  @Get('cards')
+  @RequirePermission(Permission.LoyaltyRead)
+  async lookupCards(
+    @Param('businessId') businessId: string,
+    @Query() query: LookupCardsQueryDto,
+  ) {
+    const rows = await this.lookupCardsByDocument.execute(businessId, query.document);
+    return { data: rows.map(presentCardLookup) };
   }
 
   @Get('cards/:cardId')

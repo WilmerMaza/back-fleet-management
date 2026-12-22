@@ -13,7 +13,9 @@ import { randomUUID } from 'node:crypto';
 import { AuditService } from '../../../audit/audit.service.js';
 import { Errors } from '../../../../shared/common/app-error.js';
 import { PrismaService } from '../../../../shared/database/prisma.service.js';
+import { customerDisplayName } from '../../../customers/domain/display-name.js';
 import type {
+  LoyaltyCardLookupRecord,
   LoyaltyCardRecord,
   LoyaltyEnrollmentRecord,
   LoyaltyPassDesignRecord,
@@ -582,6 +584,50 @@ export class PrismaLoyaltyRepository implements LoyaltyRepositoryPort {
       return null;
     }
     return this.mapCard(row, program);
+  }
+
+  async findCardsByCustomerDocument(
+    businessId: string,
+    normalizedDocument: string,
+  ): Promise<LoyaltyCardLookupRecord[]> {
+    // Los documentos se guardan tal como se escribieron (puntos, guiones…):
+    // se compara la misma forma canónica que `normalizeCustomerDocument`.
+    const matches = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM customers
+      WHERE business_id = ${businessId}::uuid
+        AND (
+          upper(regexp_replace(coalesce(document_number, ''), '[^0-9A-Za-z]', '', 'g')) = ${normalizedDocument}
+          OR upper(regexp_replace(coalesce(nit, ''), '[^0-9A-Za-z]', '', 'g')) = ${normalizedDocument}
+        )
+      ORDER BY created_at ASC
+      LIMIT 10`;
+    if (!matches.length) {
+      return [];
+    }
+    const customers = await this.prisma.customer.findMany({
+      where: { businessId, id: { in: matches.map((m) => m.id) } },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        loyaltyEnrollments: {
+          where: { card: { status: 'ACTIVE' } },
+          orderBy: { enrolledAt: 'asc' },
+          include: { card: true, program: true },
+        },
+      },
+    });
+    return customers.map((customer) => ({
+      customer: {
+        id: customer.id,
+        type: customer.type,
+        displayName: customerDisplayName(customer),
+        documentType: customer.documentType,
+        documentNumber: customer.documentNumber,
+        nit: customer.nit,
+      },
+      cards: customer.loyaltyEnrollments
+        .filter((enrollment) => enrollment.card)
+        .map((enrollment) => this.mapCard(enrollment.card!, enrollment.program)),
+    }));
   }
 
   async listVisits(

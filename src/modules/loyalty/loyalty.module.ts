@@ -22,6 +22,7 @@ import { ChangeLoyaltyProgramStatusUseCase } from './application/change-program-
 import { CreateLoyaltyProgramUseCase } from './application/create-program.use-case.js';
 import { EnrollLoyaltyCustomerUseCase } from './application/enroll-customer.use-case.js';
 import { GetLoyaltyCardUseCase } from './application/get-card.use-case.js';
+import { LookupLoyaltyCardsByDocumentUseCase } from './application/lookup-cards-by-document.use-case.js';
 import { GetLoyaltyProgramUseCase } from './application/get-program.use-case.js';
 import { ListCustomerLoyaltyEnrollmentsUseCase } from './application/list-customer-enrollments.use-case.js';
 import { ListLoyaltyProgramsUseCase } from './application/list-programs.use-case.js';
@@ -84,6 +85,7 @@ import {
     EnrollLoyaltyCustomerUseCase,
     ListCustomerLoyaltyEnrollmentsUseCase,
     GetLoyaltyCardUseCase,
+    LookupLoyaltyCardsByDocumentUseCase,
     ListLoyaltyVisitsUseCase,
     ListLoyaltyRewardsUseCase,
     SyncWalletPassUseCase,

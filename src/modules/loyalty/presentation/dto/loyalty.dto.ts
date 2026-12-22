@@ -15,6 +15,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { CARD_SCAN_CODE_MAX_LENGTH } from '../../domain/card-scan-code.js';
 import { STAMP_ICONS } from '../../domain/pass-design.js';
 
 export class ListProgramsQueryDto {
@@ -248,6 +249,13 @@ export class RedeemRewardDto {
   @IsString()
   @MaxLength(500)
   notes?: string;
+}
+
+export class LookupCardsQueryDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(CARD_SCAN_CODE_MAX_LENGTH)
+  document!: string;
 }
 
 export class ListVisitsQueryDto {

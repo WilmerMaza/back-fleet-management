@@ -2,6 +2,7 @@
  * Presenters HTTP del módulo loyalty.
  */
 import type {
+  LoyaltyCardLookupRecord,
   LoyaltyCardRecord,
   LoyaltyEnrollmentRecord,
   LoyaltyPassDesignRecord,
@@ -105,6 +106,13 @@ export function presentCard(row: LoyaltyCardRecord) {
     programName: row.programName,
     programStatus: row.programStatus,
     repeatable: row.repeatable,
+  };
+}
+
+export function presentCardLookup(row: LoyaltyCardLookupRecord) {
+  return {
+    customer: row.customer,
+    cards: row.cards.map(presentCard),
   };
 }
 

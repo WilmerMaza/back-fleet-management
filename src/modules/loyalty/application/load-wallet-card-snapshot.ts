@@ -5,11 +5,13 @@
  * cambia lo que ven las tarjetas emitidas. Solo si el programa nunca se
  * publicó se usa el borrador (la emisión publica antes de llegar aquí).
  * Logo e isotipo vienen siempre de la marca del negocio; sin marca no hay
- * logo (nunca el de KONTI en otro tenant).
+ * logo (nunca el de KONTI en otro tenant). El QR del pase lleva la cédula /
+ * NIT del cliente para que la cabina lo escanee.
  */
 import { Errors } from '../../../shared/common/app-error.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { KONTI_ACCENT_COLOR, KONTI_PRIMARY_COLOR } from '../../branding/domain/brand-colors.js';
+import { customerScanCode } from '../domain/card-scan-code.js';
 import {
   normalizeStampIcon,
   parsePassDesignSnapshot,
@@ -144,6 +146,7 @@ export async function loadWalletCardSnapshot(
     programId: card.programId,
     programName: program.name,
     customerLabel,
+    customerScanCode: customerScanCode(customer),
     visitsInCycle: card.visitsInCycle,
     visitsRequired: program.visitsRequired,
     visitsNeeded: Math.max(0, program.visitsRequired - card.visitsInCycle),

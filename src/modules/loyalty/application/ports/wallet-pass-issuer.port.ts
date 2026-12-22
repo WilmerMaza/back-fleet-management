@@ -37,6 +37,8 @@ export interface WalletCardSnapshot {
   programId: string;
   programName: string;
   customerLabel: string;
+  /** Cédula / NIT normalizado que codifica el QR; vacío = pase sin QR. */
+  customerScanCode: string;
   visitsInCycle: number;
   visitsRequired: number;
   visitsNeeded: number;

@@ -8,11 +8,15 @@
  *
  * Colores: `backgroundColor` fondo, `foregroundColor` valores, `labelColor`
  * etiquetas. Las imágenes salen de la marca del negocio (`PassBrandImages`).
+ *
+ * El QR lleva la cédula / NIT normalizado (lo lee la cabina); el texto bajo
+ * el QR va enmascarado para no exponer el documento en pantalla.
  */
 import { Injectable } from '@nestjs/common';
 import { PKPass } from 'passkit-generator';
 import { Errors } from '../../../../shared/common/app-error.js';
 import type { WalletCardSnapshot } from '../../application/ports/wallet-pass-issuer.port.js';
+import { maskCustomerDocument } from '../../domain/card-scan-code.js';
 import { PassBrandImages } from './pass-brand-images.js';
 import {
   apiPublicBaseUrl,
@@ -68,8 +72,15 @@ export class ApplePassBuilder {
       },
     );
 
-    // Sin código de barras: la cabina no escanea la tarjeta (igual que Google).
     pass.type = 'storeCard';
+    if (snapshot.customerScanCode) {
+      pass.setBarcodes({
+        message: snapshot.customerScanCode,
+        format: 'PKBarcodeFormatQR',
+        messageEncoding: 'iso-8859-1',
+        altText: maskCustomerDocument(snapshot.customerScanCode),
+      });
+    }
 
     pass.headerFields.push({
       key: 'progress',

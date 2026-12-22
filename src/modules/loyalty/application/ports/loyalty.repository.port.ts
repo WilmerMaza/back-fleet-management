@@ -128,6 +128,19 @@ export type LoyaltyRewardRecord = {
   redeemNotes: string | null;
 };
 
+/** Cliente encontrado por documento en la cabina, con sus tarjetas activas. */
+export type LoyaltyCardLookupRecord = {
+  customer: {
+    id: string;
+    type: 'PERSON' | 'COMPANY';
+    displayName: string;
+    documentType: string | null;
+    documentNumber: string | null;
+    nit: string | null;
+  };
+  cards: LoyaltyCardRecord[];
+};
+
 export type RecordVisitResult = {
   visit: LoyaltyVisitRecord;
   card: LoyaltyCardRecord;
@@ -226,6 +239,14 @@ export interface LoyaltyRepositoryPort {
   ): Promise<LoyaltyEnrollmentRecord[]>;
 
   findCard(businessId: string, cardId: string): Promise<LoyaltyCardRecord | null>;
+  /**
+   * Clientes del negocio cuyo documento o NIT coincide con `normalizedDocument`
+   * (solo letras y dígitos, mayúscula) y sus tarjetas activas.
+   */
+  findCardsByCustomerDocument(
+    businessId: string,
+    normalizedDocument: string,
+  ): Promise<LoyaltyCardLookupRecord[]>;
   listVisits(
     businessId: string,
     cardId: string,

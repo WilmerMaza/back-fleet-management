@@ -53,12 +53,13 @@ Borrador ≠ publicado. Wallet (emisión, sync tras visita, hero, `programLogo`)
 
 Apple: el pase se regenera al descargarlo (PassKit web service), pero el **aviso push APNs está pendiente**: el iPhone lo muestra al actualizar el pase manualmente.
 
-El pase no muestra código: ni QR/código de barras (Apple y Google) ni `accountId` (Google). La cabina no escanea la tarjeta.
+QR del pase (Apple y Google): codifica la **cédula / NIT normalizado** del cliente (solo letras y dígitos, mayúscula; persona → documento, empresa → NIT). El texto visible bajo el QR va enmascarado (`•••• 7890`). Sin documento no hay QR. `accountId` (Google) sigue vacío. Los pases ya emitidos reciben el QR en su próxima sincronización (visita o «Sincronizar» en Publicación).
 
 ### Afiliación y tarjeta
 
 - `POST /programs/{programId}/enrollments` — `{ "customerId": "uuid", "source"?: string }`
 - `GET /customers/{customerId}/enrollments` — afiliaciones del cliente
+- `GET /cards?document=` — cabina: cédula / NIT escrito o leído del QR (1–40 caracteres; se normaliza igual que el QR, así `1.234.567-8` = `12345678`). Responde `{ data: [{ customer: { id, type, displayName, documentType, documentNumber, nit }, cards: [Card] }] }` con hasta 10 clientes y solo tarjetas `ACTIVE` (incluye `programStatus`; el cliente decide si el programa admite visitas). 400 si no queda ningún carácter útil. Permiso `loyalty.read`.
 - `GET /cards/{cardId}` — progreso
 - `GET /cards/{cardId}/visits?page=&pageSize=`
 - `GET /cards/{cardId}/rewards`
